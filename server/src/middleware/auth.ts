@@ -29,6 +29,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   next()
 }
 
+/**
+ * Attaches the session when there is a valid one and carries on either way,
+ * for public pages that show a signed-in user their own state.
+ */
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const token = readSessionCookie(req)
+  const auth = token ? await resolveSession(token) : null
+  if (auth) req.auth = auth
+  next()
+}
+
 /** The auth context set by `requireAuth`. Only call it in handlers behind that middleware. */
 export function getAuth(req: Request): AuthContext {
   if (!req.auth) throw unauthorized()

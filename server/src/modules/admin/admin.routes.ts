@@ -1,6 +1,6 @@
 /**
- * Content management for administrators: resources, courses, modules and
- * lessons. Every route requires a signed-in user with the admin role; the
+ * Content management for administrators: resources, courses, modules,
+ * lessons, and project publication. Every route requires a signed-in user with the admin role; the
  * admin dashboard (a later phase) will be built on these endpoints.
  *
  * Records created or edited here become `managedBy: 'admin'`, so the content
@@ -34,6 +34,8 @@ import {
   verifyBatchSchema,
 } from '../resources/resources.schemas.js'
 import { resourceNotFound, serializeResource } from '../resources/resources.service.js'
+import { type ProjectRecord, ProjectModel } from '../projects/project.model.js'
+import { projectNotFound, serializeProjectSummary } from '../projects/projects.service.js'
 
 export const adminRouter = Router()
 adminRouter.use(requireAuth, requireRole('admin'))
@@ -320,4 +322,25 @@ adminRouter.delete('/courses/:slug/lessons/:lessonKey', async (req: Request, res
   const { module, index } = findLesson(course, req.params.lessonKey)
   module.lessons.splice(index, 1)
   await saveCourse(course, res)
+})
+
+/* ---------- Projects: publication only. Content is authored in src/content/projects. ---------- */
+
+adminRouter.get('/projects', async (_req: Request, res: Response) => {
+  const projects = await ProjectModel.find({}).sort({ order: 1 }).lean<ProjectRecord[]>()
+  res.json({ items: projects.map((p) => ({ ...serializeProjectSummary(p), managedBy: p.managedBy })) })
+})
+
+/**
+ * Publishes, unpublishes or archives a project. Learners who already have it
+ * keep their progress and submission either way. The project becomes
+ * admin-managed so the next seed does not undo the change.
+ */
+adminRouter.put('/projects/:slug/status', async (req: Request, res: Response) => {
+  const { status } = parse(statusSchema, req.body)
+  const slug = keySchema.safeParse(req.params.slug)
+  if (!slug.success) throw projectNotFound()
+  const project = await ProjectModel.findOneAndUpdate({ slug: slug.data }, { $set: { status, managedBy: 'admin' } }, { new: true }).lean<ProjectRecord>()
+  if (!project) throw projectNotFound()
+  res.json({ project: { ...serializeProjectSummary(project), managedBy: project.managedBy } })
 })

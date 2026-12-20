@@ -52,7 +52,9 @@ const stages: Stage[] = [
       { label: 'Step-by-step roadmaps with saved progress', status: 'Available now', to: routes.paths },
       { label: 'Resource library linked to every roadmap topic', status: 'Available now', to: routes.resources },
       { label: 'Courses you can follow lesson by lesson', status: 'Available now', to: routes.coursesCatalog },
-      { label: 'Quizzes, practice and projects', status: 'In progress' },
+      { label: 'Quizzes with explanations for every answer', status: 'Available now', to: routes.quizzes },
+      { label: 'Practical projects and a shareable portfolio', status: 'Available now', to: routes.projectsCatalog },
+      { label: 'Coding practice in the browser', status: 'In progress' },
     ],
   },
   {

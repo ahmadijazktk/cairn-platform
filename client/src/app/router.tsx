@@ -22,6 +22,11 @@ const page = {
   quiz: () => import('@/features/quizzes/QuizPage').then((m) => ({ Component: m.QuizPage })),
   quizResults: () => import('@/features/quizzes/QuizResultsPage').then((m) => ({ Component: m.QuizResultsPage })),
   quizAttempt: () => import('@/features/quizzes/AttemptReviewPage').then((m) => ({ Component: m.AttemptReviewPage })),
+  projects: () => import('@/features/projects/ProjectsPage').then((m) => ({ Component: m.ProjectsPage })),
+  project: () => import('@/features/projects/ProjectDetailPage').then((m) => ({ Component: m.ProjectDetailPage })),
+  myProjects: () => import('@/features/projects/MyProjectsPage').then((m) => ({ Component: m.MyProjectsPage })),
+  portfolio: () => import('@/features/portfolio/PortfolioEditorPage').then((m) => ({ Component: m.PortfolioEditorPage })),
+  publicPortfolio: () => import('@/features/portfolio/PublicPortfolioPage').then((m) => ({ Component: m.PublicPortfolioPage })),
   purpose: () => import('@/features/purpose/PurposePage').then((m) => ({ Component: m.PurposePage })),
   signIn: () => import('@/features/auth/SignInPage').then((m) => ({ Component: m.SignInPage })),
   signUp: () => import('@/features/auth/SignUpPage').then((m) => ({ Component: m.SignUpPage })),
@@ -35,7 +40,7 @@ const page = {
   settings: () => import('@/features/settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })),
 }
 
-const comingSoon = (feature: 'practice' | 'projects' | 'community') => () =>
+const comingSoon = (feature: 'practice' | 'community') => () =>
   import('@/features/dashboard/ComingSoonPage').then((m) => ({ Component: () => <m.ComingSoonPage feature={feature} /> }))
 
 export const router = createBrowserRouter([
@@ -53,6 +58,9 @@ export const router = createBrowserRouter([
           { path: routes.resources, lazy: page.resources },
           { path: routes.coursesCatalog, lazy: page.courses },
           { path: 'courses/:slug', lazy: page.course },
+          { path: routes.projectsCatalog, lazy: page.projects },
+          { path: 'projects/:slug', lazy: page.project },
+          { path: 'u/:handle', lazy: page.publicPortfolio },
           { path: routes.purpose, lazy: page.purpose },
           // A reset link must work whether or not someone is signed in on this browser.
           { path: routes.resetPassword, lazy: page.resetPassword },
@@ -93,7 +101,8 @@ export const router = createBrowserRouter([
               { path: 'dashboard/quizzes/attempts/:id', lazy: page.quizAttempt },
               { path: 'dashboard/quizzes/:slug', lazy: page.quiz },
               { path: routes.practice, lazy: comingSoon('practice') },
-              { path: routes.projects, lazy: comingSoon('projects') },
+              { path: routes.projects, lazy: page.myProjects },
+              { path: routes.portfolio, lazy: page.portfolio },
               { path: routes.communityHub, lazy: comingSoon('community') },
               { path: routes.profile, lazy: page.profile },
               { path: routes.editProfile, lazy: page.editProfile },

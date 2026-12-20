@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  BriefcaseBusiness,
   BookOpen,
   ClipboardCheck,
   Code2,
@@ -39,7 +40,8 @@ export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
       { label: 'Saved', to: routes.saved, icon: Bookmark },
       { label: 'Quizzes', to: routes.quizzes, icon: ClipboardCheck },
       { label: 'Practice', to: routes.practice, icon: Code2, soon: true },
-      { label: 'Projects', to: routes.projects, icon: FolderGit2, soon: true },
+      { label: 'Projects', to: routes.projects, icon: FolderGit2 },
+      { label: 'Portfolio', to: routes.portfolio, icon: BriefcaseBusiness },
     ],
   },
   {

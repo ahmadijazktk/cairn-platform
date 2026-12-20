@@ -9,13 +9,15 @@ interface DialogProps {
   description?: ReactNode
   children: ReactNode
   className?: string
+  /** "lg" for dialogs that hold a longer form. */
+  size?: 'md' | 'lg'
 }
 
 /**
  * A modal built on the native <dialog> element, which traps focus, closes on
  * Escape and restores focus to the opener. Clicking the backdrop also closes it.
  */
-export function Dialog({ open, onClose, title, description, children, className }: DialogProps) {
+export function Dialog({ open, onClose, title, description, children, className, size = 'md' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -41,7 +43,9 @@ export function Dialog({ open, onClose, title, description, children, className 
         if (event.target === event.currentTarget) onClose()
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] max-w-[30rem] rounded-2xl bg-surface p-0 text-ink shadow-float ring-1 ring-line backdrop:bg-[#142641]/45',
+        'm-auto w-[calc(100%-2rem)]',
+        size === 'lg' ? 'max-w-[44rem]' : 'max-w-[30rem]',
+        'rounded-2xl bg-surface p-0 text-ink shadow-float ring-1 ring-line backdrop:bg-[#142641]/45',
         className,
       )}
     >

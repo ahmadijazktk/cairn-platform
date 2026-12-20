@@ -2,6 +2,8 @@ import { Check, ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { stageLevelLabels } from '@/features/careers/taxonomy'
 import type { RoadmapProgress, RoadmapStage } from '@/features/careers/types'
+import { StageProjects } from '@/features/projects/RoadmapProjects'
+import type { RoadmapProjects } from '@/features/projects/types'
 import { StageQuizzes } from '@/features/quizzes/RoadmapQuizzes'
 import type { RoadmapQuizzes } from '@/features/quizzes/types'
 import { cn } from '@/lib/cn'
@@ -17,6 +19,7 @@ interface StageSectionProps {
   hiddenCount: number
   onToggle: () => void
   quizzes: RoadmapQuizzes | null
+  projects: RoadmapProjects | null
   children: ReactNode
 }
 
@@ -37,7 +40,7 @@ function ListBlock({ title, items }: { title: string; items: string[] }) {
 }
 
 /** One stage of the roadmap on a vertical trail: a summary row that opens into objectives and topics. */
-export function StageSection({ stage, index, last, progress, current, open, hiddenCount, onToggle, quizzes, children }: StageSectionProps) {
+export function StageSection({ stage, index, last, progress, current, open, hiddenCount, onToggle, quizzes, projects, children }: StageSectionProps) {
   const completed = progress.status === 'completed'
   const bodyId = `stage-${stage.key}-body`
   const percent = progress.total ? Math.round((progress.completed / progress.total) * 100) : 0
@@ -165,6 +168,7 @@ export function StageSection({ stage, index, last, progress, current, open, hidd
               </p>
             </div>
             <StageQuizzes stageKey={stage.key} data={quizzes} />
+            <StageProjects stageKey={stage.key} data={projects} />
           </div>
         )}
       </section>

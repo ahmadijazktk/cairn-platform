@@ -56,3 +56,6 @@ function userLimiter(windowMinutes: number, limit: number, message: string) {
 export const quizStartLimiter = userLimiter(15, 60, 'Too many quizzes started. Please wait a few minutes and try again.')
 export const quizSaveLimiter = userLimiter(5, 600, 'Answers are being saved too often. Please wait a moment.')
 export const quizSubmitLimiter = userLimiter(15, 60, 'Too many submissions. Please wait a few minutes and try again.')
+
+export const imageUploadLimiter = userLimiter(15, 30, 'Too many uploads. Please wait a few minutes and try again.')
+export const projectWriteLimiter = userLimiter(15, 600, 'Too many changes in a short time. Please wait a moment.')

@@ -12,6 +12,7 @@ import { PrimaryPathControl } from '@/features/careers/PrimaryPathControl'
 import { careerIcon, fieldTones } from '@/features/careers/taxonomy'
 import type { CareerSummary, Roadmap, RoadmapProgress } from '@/features/careers/types'
 import { PageShell } from '@/features/dashboard/PageShell'
+import { projectsApi } from '@/features/projects/projectsApi'
 import { quizzesApi } from '@/features/quizzes/quizzesApi'
 import { cn } from '@/lib/cn'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -167,6 +168,7 @@ function RoadmapView({ career, roadmap, progress, state }: RoadmapViewProps) {
   const isPrimary = useCurrentUser().profile.careerPath === career.slug
   // Quizzes and the learner's results for this roadmap: optional extras, so a failed load just hides them.
   const quizzes = useQuery(career.slug, (signal) => quizzesApi.roadmap(career.slug, signal)).data
+  const projects = useQuery(career.slug, (signal) => projectsApi.roadmap(career.slug, signal)).data
   const [searchParams] = useSearchParams()
   const linkedTopic = searchParams.get('topic')
   const linkedStage = linkedTopic
@@ -333,6 +335,7 @@ function RoadmapView({ career, roadmap, progress, state }: RoadmapViewProps) {
                 hiddenCount={stage.topics.length - visible.length}
                 onToggle={() => toggleStage(stage.key)}
                 quizzes={quizzes}
+                projects={projects}
               >
                 {visible.length === 0 ? (
                   <li className="py-3 text-sm text-ink-muted">Every topic in this stage is complete.</li>
@@ -354,6 +357,7 @@ function RoadmapView({ career, roadmap, progress, state }: RoadmapViewProps) {
                       onSetDone={(done) => void state.setTopic(topic.key, done)}
                       onJumpTo={jumpTo}
                       quizzes={quizzes}
+                      projects={projects}
                     />
                   ))
                 )}

@@ -11,6 +11,7 @@ import { type DashboardData, useDashboard } from './dashboardApi'
 import { GoalsDialog } from './GoalsDialog'
 import { LearningRecord } from './LearningRecord'
 import { LearningShelf } from './LearningShelf'
+import { ProjectPanel } from './ProjectPanel'
 import { QuizPanel } from './QuizPanel'
 import { LogSessionDialog } from './LogSessionDialog'
 import { PageShell } from './PageShell'
@@ -128,6 +129,7 @@ export function DashboardPage() {
           <WeekPanel learning={learning} onLog={() => setDialog('log')} onEditGoals={() => setDialog('goals')} />
           <CareerDirection career={path} roadmap={roadmap} />
           <LearningShelf courses={data.courses} saved={data.saved} />
+          <ProjectPanel projects={data.projects} careerTitle={path?.title ?? null} />
           <QuizPanel quizzes={data.quizzes} />
           <LearningRecord learning={learning} onLog={() => setDialog('log')} onChanged={reload} />
         </div>

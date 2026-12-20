@@ -4,6 +4,7 @@ import { createApp } from './app.js'
 import { emailDeliveryEnabled } from './lib/mailer.js'
 import { logSyncReport, syncCatalog } from './modules/careers/catalog.sync.js'
 import { logCourseSync, syncCourses } from './modules/courses/course.sync.js'
+import { logProjectSync, syncProjects } from './modules/projects/project.sync.js'
 import { logQuizSync, syncQuizzes } from './modules/quizzes/quiz.sync.js'
 import { logResourceSync, syncResources } from './modules/resources/resource.sync.js'
 
@@ -36,6 +37,11 @@ async function main() {
     logQuizSync(await syncQuizzes())
   } catch (error) {
     console.error('Quizzes were not synced:', error instanceof Error ? error.message : error)
+  }
+  try {
+    logProjectSync(await syncProjects())
+  } catch (error) {
+    console.error('Projects were not synced:', error instanceof Error ? error.message : error)
   }
 
   const server = app.listen(env.port, () => {

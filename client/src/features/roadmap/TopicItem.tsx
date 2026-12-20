@@ -1,6 +1,8 @@
 import { Check, ChevronDown, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { RoadmapTopic } from '@/features/careers/types'
+import { TopicProjects } from '@/features/projects/RoadmapProjects'
+import type { RoadmapProjects } from '@/features/projects/types'
 import { TopicQuizzes } from '@/features/quizzes/RoadmapQuizzes'
 import type { RoadmapQuizzes } from '@/features/quizzes/types'
 import { cn } from '@/lib/cn'
@@ -20,10 +22,12 @@ interface TopicItemProps {
   onJumpTo: (topicKey: string) => void
   /** Quizzes on this roadmap and the learner's results; null while loading or if they failed to load. */
   quizzes: RoadmapQuizzes | null
+  /** Projects that practise topics on this roadmap; null while loading or if they failed to load. */
+  projects: RoadmapProjects | null
 }
 
 /** One topic: a completion toggle, its title, and details that expand in place. */
-export function TopicItem({ career, topic, state, pending, open, prerequisites, onToggleOpen, onSetDone, onJumpTo, quizzes }: TopicItemProps) {
+export function TopicItem({ career, topic, state, pending, open, prerequisites, onToggleOpen, onSetDone, onJumpTo, quizzes, projects }: TopicItemProps) {
   const done = state === 'completed'
   const detailsId = `${topicElementId(topic.key)}-details`
   const missing = prerequisites.filter((item) => !item.done)
@@ -133,6 +137,7 @@ export function TopicItem({ career, topic, state, pending, open, prerequisites, 
               </div>
               <TopicLearning career={career} topicKey={topic.key} />
               <TopicQuizzes topicKey={topic.key} done={done} data={quizzes} />
+              <TopicProjects topicKey={topic.key} data={projects} />
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Button
                   size="sm"

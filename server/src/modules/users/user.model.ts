@@ -32,6 +32,21 @@ const learningGoalsSchema = new Schema(
   { _id: false },
 )
 
+/**
+ * Public portfolio settings. The portfolio is private until the learner
+ * chooses a handle and makes it public; only then is /u/:handle served.
+ */
+const portfolioSettingsSchema = new Schema(
+  {
+    handle: { type: String, default: null, lowercase: true, trim: true, match: /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/ },
+    visibility: { type: String, enum: ['private', 'public'], default: 'private' },
+    headline: { type: String, default: '', maxlength: 120 },
+    /** Show the GitHub and LinkedIn links from the profile on the public page. */
+    showLinks: { type: Boolean, default: true },
+  },
+  { _id: false },
+)
+
 const userSchema = new Schema(
   {
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
@@ -44,6 +59,7 @@ const userSchema = new Schema(
     emailVerifiedAt: { type: Date, default: null },
     profile: { type: profileSchema, required: true },
     learningGoals: { type: learningGoalsSchema, default: () => ({}) },
+    portfolio: { type: portfolioSettingsSchema, default: () => ({}) },
     passwordChangedAt: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
   },
@@ -54,6 +70,7 @@ userSchema.index({ email: 1 }, { unique: true })
 // Supports future discovery features ("learners on this path") and admin filtering.
 userSchema.index({ 'profile.careerPath': 1 })
 userSchema.index({ role: 1, status: 1 })
+userSchema.index({ 'portfolio.handle': 1 }, { unique: true, partialFilterExpression: { 'portfolio.handle': { $type: 'string' } } })
 
 export type User = InferSchemaType<typeof userSchema>
 export type UserDocument = HydratedDocument<User>

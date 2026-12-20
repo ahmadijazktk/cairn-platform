@@ -6,7 +6,7 @@ import { useCurrentUser } from '@/features/auth/authContext'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { PageShell } from './PageShell'
 
-export type UpcomingFeature = 'practice' | 'projects' | 'community'
+export type UpcomingFeature = 'practice' | 'community'
 
 interface FeatureCopy {
   title: string
@@ -25,16 +25,6 @@ const features: Record<UpcomingFeature, FeatureCopy> = {
       label: 'Take a quiz',
       description: 'Check your understanding of roadmap topics, with explanations for every answer.',
       to: routes.quizzes,
-    }),
-  },
-  projects: {
-    title: 'Projects',
-    summary: 'Guided projects that build a portfolio employers can look at.',
-    plans: ['Project briefs matched to your level', 'A portfolio page that shows your work', 'Milestones you can share'],
-    meanwhile: () => ({
-      label: 'Link your GitHub to your profile',
-      description: 'Your profile can already point to the code you’ve written.',
-      to: `${routes.editProfile}#links`,
     }),
   },
   community: {

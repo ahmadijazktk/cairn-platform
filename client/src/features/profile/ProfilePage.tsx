@@ -137,10 +137,15 @@ export function ProfilePage() {
             )}
           </div>
         </div>
-        <ButtonLink to={routes.editProfile} variant="secondary" className="self-start md:self-auto">
-          <PenLine aria-hidden />
-          Edit profile
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2.5 self-start md:self-auto">
+          <ButtonLink to={routes.portfolio} variant="secondary">
+            Portfolio
+          </ButtonLink>
+          <ButtonLink to={routes.editProfile} variant="secondary">
+            <PenLine aria-hidden />
+            Edit profile
+          </ButtonLink>
+        </div>
       </header>
 
       {remaining.length > 0 && (

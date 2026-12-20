@@ -13,6 +13,10 @@ export const routes = {
   /** The public course catalogue; enrollment needs an account. */
   coursesCatalog: '/courses',
   course: (slug: string) => `/courses/${slug}`,
+  /** The public project library; working on a project needs an account. */
+  projectsCatalog: '/projects',
+  project: (slug: string) => `/projects/${slug}`,
+  publicPortfolio: (handle: string) => `/u/${handle}`,
   community: '/community',
   purpose: '/purpose',
   signIn: '/sign-in',
@@ -34,7 +38,9 @@ export const routes = {
   quiz: (slug: string) => `/dashboard/quizzes/${slug}`,
   quizAttempt: (id: string) => `/dashboard/quizzes/attempts/${id}`,
   practice: '/dashboard/practice',
+  /** The learner's project workspace. */
   projects: '/dashboard/projects',
+  portfolio: '/dashboard/portfolio',
   communityHub: '/dashboard/community',
   settings: '/settings',
   privacy: '/privacy',
@@ -51,6 +57,7 @@ export const primaryNav: NavItem[] = [
   { label: 'Explore Paths', to: routes.paths },
   { label: 'Resources', to: routes.resources },
   { label: 'Courses', to: routes.coursesCatalog },
+  { label: 'Projects', to: routes.projectsCatalog },
   { label: 'Community', to: routes.community },
   { label: 'Our Purpose', to: routes.purpose },
 ]
@@ -63,6 +70,7 @@ export const footerNav: Array<{ title: string; items: NavItem[] }> = [
       { label: 'Explore Paths', to: routes.paths },
       { label: 'Resources', to: routes.resources },
       { label: 'Courses', to: routes.coursesCatalog },
+      { label: 'Projects', to: routes.projectsCatalog },
       { label: 'Community', to: routes.community },
     ],
   },

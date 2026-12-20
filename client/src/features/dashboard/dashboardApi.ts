@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth/authContext'
 import type { User } from '@/features/auth/types'
 import type { CareerSummary, RoadmapSummary } from '@/features/careers/types'
 import type { Enrollment } from '@/features/courses/types'
+import type { ProjectDashboard } from '@/features/projects/types'
 import type { QuizDashboard } from '@/features/quizzes/types'
 import type { SavedResource } from '@/features/resources/types'
 import { api, ApiError } from '@/lib/api'
@@ -53,6 +54,8 @@ export interface DashboardData {
   saved: { count: number; recent: SavedResource[] }
   /** Quiz results from the learner's own submitted attempts. */
   quizzes: QuizDashboard
+  /** The learner's own projects and suggestions from their career path. */
+  projects: ProjectDashboard
 }
 
 export interface NewSession {
