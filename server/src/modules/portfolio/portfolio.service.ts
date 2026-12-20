@@ -85,7 +85,7 @@ function serializeEntry(e: PortfolioEntryRecord, ctx: EntryContext) {
 }
 export type PortfolioEntryView = NonNullable<ReturnType<typeof serializeEntry>>
 
-async function serializeEntries(entries: PortfolioEntryRecord[]) {
+export async function serializeEntries(entries: PortfolioEntryRecord[]) {
   const ctx = await contextFor(entries)
   return entries.map((e) => serializeEntry(e, ctx)).filter((e): e is PortfolioEntryView => e !== null)
 }

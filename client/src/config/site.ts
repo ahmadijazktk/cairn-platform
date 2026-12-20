@@ -42,6 +42,11 @@ export const routes = {
   projects: '/dashboard/projects',
   portfolio: '/dashboard/portfolio',
   communityHub: '/dashboard/community',
+  communityPost: (id: string) => `/dashboard/community/posts/${id}`,
+  communityEdit: (id: string) => `/dashboard/community/posts/${id}/edit`,
+  communityNew: '/dashboard/community/new',
+  communityMember: (id: string) => `/dashboard/community/members/${id}`,
+  communityModeration: '/dashboard/community/moderation',
   /** Career discovery: past assessments and their results. */
   discovery: '/dashboard/discovery',
   discoveryAssessment: (id: string) => `/dashboard/discovery/${id}`,
@@ -104,11 +109,6 @@ export interface PlannedPage {
 }
 
 export const plannedPages: PlannedPage[] = [
-  {
-    path: routes.community,
-    title: 'Community',
-    description: 'Career spaces, discussions and project sharing are planned for a later release.',
-  },
   {
     path: routes.privacy,
     title: 'Privacy',

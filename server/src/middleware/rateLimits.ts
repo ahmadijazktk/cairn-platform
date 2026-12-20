@@ -64,3 +64,10 @@ export const projectWriteLimiter = userLimiter(15, 600, 'Too many changes in a s
 export const aiMessageLimiter = userLimiter(1, 8, 'You’re sending messages very quickly. Please wait a moment.')
 export const aiAssessmentLimiter = userLimiter(15, 10, 'Too many assessments submitted. Please wait a few minutes and try again.')
 export const aiWriteLimiter = userLimiter(15, 300, 'Too many changes. Please wait a moment.')
+
+/* Community: generous for normal use, tight enough to stop floods and spam. */
+export const communityPostLimiter = userLimiter(15, 10, 'You are posting very quickly. Please wait a few minutes before publishing again.')
+export const communityCommentLimiter = userLimiter(10, 30, 'You are replying very quickly. Please wait a few minutes.')
+export const communityReactLimiter = userLimiter(15, 300, 'Too many reactions in a short time. Please wait a moment.')
+export const communityFollowLimiter = userLimiter(15, 100, 'Too many follow changes in a short time. Please wait a moment.')
+export const communityReportLimiter = userLimiter(60, 20, 'You have sent a lot of reports. Please wait before sending more.')

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Copy, ExternalLink, Eye, EyeOff, FolderGit2, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, ExternalLink, Eye, EyeOff, FolderGit2, Pencil, Plus, Share2, Star, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -207,6 +207,11 @@ function EntryRow({ entry, index, count, busy, onPatch, onMove, onEdit, onRemove
         >
           <Star aria-hidden className={cn('size-4', entry.featured && 'fill-current')} />
         </button>
+        {isPublic && (
+          <Link to={`${routes.communityNew}?type=showcase&project=${entry.id}`} className={iconButton} aria-label={`Share ${entry.title} in the community`} title="Share in the community">
+            <Share2 aria-hidden className="size-4" />
+          </Link>
+        )}
         <button type="button" className={iconButton} aria-label={`Move ${entry.title} up`} disabled={busy || index === 0} onClick={() => onMove(-1)}>
           <ArrowUp aria-hidden className="size-4" />
         </button>

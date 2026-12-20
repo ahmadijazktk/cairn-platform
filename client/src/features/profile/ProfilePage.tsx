@@ -141,6 +141,9 @@ export function ProfilePage() {
           <ButtonLink to={routes.portfolio} variant="secondary">
             Portfolio
           </ButtonLink>
+          <ButtonLink to={routes.communityMember(user.id)} variant="secondary">
+            Community profile
+          </ButtonLink>
           <ButtonLink to={routes.editProfile} variant="secondary">
             <PenLine aria-hidden />
             Edit profile

@@ -20,6 +20,7 @@ import { portfolioRouter, publicPortfoliosRouter } from './modules/portfolio/por
 import { myProjectsRouter, projectImagesRouter, projectsRouter, submissionsRouter } from './modules/projects/projects.routes.js'
 import { profileRouter } from './modules/profiles/profile.routes.js'
 import { bookmarksRouter, resourcesRouter } from './modules/resources/resources.routes.js'
+import { communityAdminRouter, communityRouter } from './modules/community/community.routes.js'
 
 export function createApp() {
   const app = express()
@@ -76,6 +77,8 @@ export function createApp() {
   api.use('/discovery', discoveryRouter)
   api.use('/assistant', assistantRouter)
   api.use('/ai', aiRouter)
+  api.use('/community', communityRouter)
+  api.use('/admin/community', communityAdminRouter)
   api.use('/admin', adminRouter)
   // Future modules (community, notifications) mount here.
   api.use(notFoundHandler)

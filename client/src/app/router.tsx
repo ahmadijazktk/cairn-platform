@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { plannedPages, routes } from '@/config/site'
 import { AuthPending, GuestOnly, RequireAuth } from '@/features/auth/RouteGuards'
 import { LandingPage } from '@/features/landing/LandingPage'
+import { RouteErrorPage } from '@/pages/RouteErrorPage'
 import { NotFoundPage, PlannedPage } from '@/pages/StatusPage'
 import { AppRoot } from './AppRoot'
 import { RootLayout } from './RootLayout'
@@ -31,6 +32,12 @@ const page = {
   discovery: () => import('@/features/discovery/DiscoveryHistoryPage').then((m) => ({ Component: m.DiscoveryHistoryPage })),
   discoveryAssessment: () => import('@/features/discovery/AssessmentPage').then((m) => ({ Component: m.AssessmentPage })),
   assistant: () => import('@/features/assistant/AssistantPage').then((m) => ({ Component: m.AssistantPage })),
+  community: () => import('@/features/community/CommunityIntroPage').then((m) => ({ Component: m.CommunityIntroPage })),
+  communityFeed: () => import('@/features/community/CommunityPage').then((m) => ({ Component: m.CommunityPage })),
+  communityPost: () => import('@/features/community/PostPage').then((m) => ({ Component: m.PostPage })),
+  communityEditor: () => import('@/features/community/PostEditorPage').then((m) => ({ Component: m.PostEditorPage })),
+  communityMember: () => import('@/features/community/MemberPage').then((m) => ({ Component: m.MemberPage })),
+  communityModeration: () => import('@/features/community/ModerationPage').then((m) => ({ Component: m.ModerationPage })),
   purpose: () => import('@/features/purpose/PurposePage').then((m) => ({ Component: m.PurposePage })),
   signIn: () => import('@/features/auth/SignInPage').then((m) => ({ Component: m.SignInPage })),
   signUp: () => import('@/features/auth/SignUpPage').then((m) => ({ Component: m.SignUpPage })),
@@ -44,13 +51,14 @@ const page = {
   settings: () => import('@/features/settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })),
 }
 
-const comingSoon = (feature: 'practice' | 'community') => () =>
+const comingSoon = (feature: 'practice') => () =>
   import('@/features/dashboard/ComingSoonPage').then((m) => ({ Component: () => <m.ComingSoonPage feature={feature} /> }))
 
 export const router = createBrowserRouter([
   {
     element: <AppRoot />,
     HydrateFallback: AuthPending,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         element: <RootLayout />,
@@ -67,6 +75,7 @@ export const router = createBrowserRouter([
           { path: 'u/:handle', lazy: page.publicPortfolio },
           { path: routes.purpose, lazy: page.purpose },
           { path: routes.assessment, lazy: page.assessment },
+          { path: routes.community, lazy: page.community },
           // A reset link must work whether or not someone is signed in on this browser.
           { path: routes.resetPassword, lazy: page.resetPassword },
           { path: '/get-started', element: <Navigate to={routes.signUp} replace /> },
@@ -112,7 +121,12 @@ export const router = createBrowserRouter([
               { path: 'dashboard/discovery/:id', lazy: page.discoveryAssessment },
               { path: routes.assistant, lazy: page.assistant },
               { path: 'dashboard/assistant/:id', lazy: page.assistant },
-              { path: routes.communityHub, lazy: comingSoon('community') },
+              { path: routes.communityHub, lazy: page.communityFeed },
+              { path: routes.communityNew, lazy: page.communityEditor },
+              { path: routes.communityModeration, lazy: page.communityModeration },
+              { path: 'dashboard/community/posts/:id', lazy: page.communityPost },
+              { path: 'dashboard/community/posts/:id/edit', lazy: page.communityEditor },
+              { path: 'dashboard/community/members/:id', lazy: page.communityMember },
               { path: routes.profile, lazy: page.profile },
               { path: routes.editProfile, lazy: page.editProfile },
               { path: routes.settings, lazy: page.settings },

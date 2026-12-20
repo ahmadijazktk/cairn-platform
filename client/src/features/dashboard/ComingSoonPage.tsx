@@ -6,7 +6,7 @@ import { useCurrentUser } from '@/features/auth/authContext'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { PageShell } from './PageShell'
 
-export type UpcomingFeature = 'practice' | 'community'
+export type UpcomingFeature = 'practice'
 
 interface FeatureCopy {
   title: string
@@ -25,16 +25,6 @@ const features: Record<UpcomingFeature, FeatureCopy> = {
       label: 'Take a quiz',
       description: 'Check your understanding of roadmap topics, with explanations for every answer.',
       to: routes.quizzes,
-    }),
-  },
-  community: {
-    title: 'Community',
-    summary: 'Spaces to learn alongside people heading the same way, ask questions and share progress.',
-    plans: ['A space for each career path', 'Questions and answers between learners', 'Study groups that keep each other going'],
-    meanwhile: () => ({
-      label: 'Read why we are building CAIRN',
-      description: 'How community fits into Discover, Learn and Connect.',
-      to: routes.purpose,
     }),
   },
 }

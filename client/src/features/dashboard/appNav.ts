@@ -50,7 +50,7 @@ export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
   },
   {
     title: 'Connect',
-    items: [{ label: 'Community', to: routes.communityHub, icon: Users, soon: true }],
+    items: [{ label: 'Community', to: routes.communityHub, icon: Users }],
   },
   {
     title: 'Account',

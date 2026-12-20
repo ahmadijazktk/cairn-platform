@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn'
-import { CopyButton, Markdown } from './Markdown'
+import { CopyButton, Markdown } from '@/components/Markdown'
 import { type Message, modeLabels } from './types'
 
 /** One turn in the transcript. Replies show which of the learner's CAIRN data they used. */

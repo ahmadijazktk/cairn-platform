@@ -1,7 +1,7 @@
 import { Check, Copy } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { cn } from '@/lib/cn'
-import { highlight, type TokenKind } from './highlight'
+import { highlight, type TokenKind } from '@/lib/highlight'
 
 /*
  * Renders the assistant's Markdown as React elements. Nothing is inserted as

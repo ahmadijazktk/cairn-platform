@@ -63,7 +63,7 @@ const stages: Stage[] = [
     question: 'Who is walking with me?',
     description:
       'Learning alone is where most people stop. Connect is a place to ask questions, share what you build and keep going with people on the same path.',
-    items: [{ label: 'Career spaces, discussions and project sharing', status: 'Planned', to: routes.community }],
+    items: [{ label: 'Career spaces, discussions and project sharing', status: 'Available now', to: routes.community }],
   },
 ]
 
