@@ -1,13 +1,13 @@
 import { isValidObjectId, Types } from 'mongoose'
 import { AppError } from '../../lib/errors.js'
+import { recordAudit } from '../audit/audit.service.js'
 import { publishActivity } from '../events/activity.js'
-import type { UserDocument } from '../users/user.model.js'
+import { autoHoldThreshold } from '../platform/platform.service.js'
+import { type UserDocument, UserModel } from '../users/user.model.js'
 import { CommunityCommentModel, CommunityPostModel, CommunityReportModel, type ReportRecord, reportReasons } from './community.models.js'
 import { authorsFor } from './members.js'
 import { excerptOf } from './posts.service.js'
 
-/** Distinct open reports that put content on hold until a moderator looks at it. */
-export const AUTO_HOLD_REPORTS = 3
 
 type Target = 'post' | 'comment'
 const notFound = (t: Target) => new AppError(404, t === 'post' ? 'POST_NOT_FOUND' : 'COMMENT_NOT_FOUND', 'That content could not be found.')
@@ -41,10 +41,10 @@ export async function report(viewer: UserDocument, input: { targetType: Target; 
     if ((error as { code?: number }).code === 11000) throw new AppError(409, 'ALREADY_REPORTED', 'You have already reported this. A moderator will review it.')
     throw error
   }
-  // Several members flagging the same thing hides it until a moderator decides.
-  const open = await CommunityReportModel.countDocuments({ targetType: input.targetType, target: target._id, status: 'open' })
+  // Several members flagging the same thing hides it until a moderator decides (the number is a platform setting).
+  const [open, threshold] = await Promise.all([CommunityReportModel.countDocuments({ targetType: input.targetType, target: target._id, status: 'open' }), autoHoldThreshold()])
   let held = false
-  if (open >= AUTO_HOLD_REPORTS && target.status === 'visible') {
+  if (open >= threshold && target.status === 'visible') {
     const Model = input.targetType === 'post' ? CommunityPostModel : CommunityCommentModel
     await (Model as typeof CommunityPostModel).updateOne(
       { _id: target._id, status: 'visible' },
@@ -58,8 +58,8 @@ export async function report(viewer: UserDocument, input: { targetType: Target; 
 /* ---------- Admin ---------- */
 
 /** Open (or resolved) reports grouped by the content they are about, most reported first. */
-export async function reportQueue(status: 'open' | 'actioned' | 'dismissed') {
-  const reports = await CommunityReportModel.find({ status }).sort({ createdAt: -1 }).limit(500).lean<ReportRecord[]>()
+export async function reportQueue(status: 'open' | 'actioned' | 'dismissed', targetType?: Target) {
+  const reports = await CommunityReportModel.find({ status, ...(targetType && { targetType }) }).sort({ createdAt: -1 }).limit(500).lean<ReportRecord[]>()
   const groups = new Map<string, ReportRecord[]>()
   for (const r of reports) {
     const key = `${r.targetType}:${String(r.target)}`
@@ -71,7 +71,22 @@ export async function reportQueue(status: 'open' | 'actioned' | 'dismissed') {
     CommunityPostModel.find({ _id: { $in: postIds } }, { title: 1, body: 1, status: 1, author: 1 }).lean(),
     CommunityCommentModel.find({ _id: { $in: commentIds } }, { body: 1, status: 1, author: 1, post: 1 }).lean(),
   ])
-  const author = await authorsFor([...reports.map((r) => r.reporter), ...reports.map((r) => r.targetAuthor)])
+  const author = await authorsFor([...reports.map((r) => r.reporter), ...reports.map((r) => r.targetAuthor), ...reports.flatMap((r) => (r.resolvedBy ? [r.resolvedBy] : []))])
+  // How often each author has been reported before, so moderators can see repeat problems.
+  const authorIds = [...new Set(reports.map((r) => String(r.targetAuthor)))].map((id) => new Types.ObjectId(id))
+  const history = await CommunityReportModel.aggregate<{ _id: Types.ObjectId; actioned: number; total: number }>([
+    { $match: { targetAuthor: { $in: authorIds } } },
+    { $group: { _id: '$targetAuthor', total: { $sum: 1 }, actioned: { $sum: { $cond: [{ $eq: ['$status', 'actioned'] }, 1, 0] } } } },
+  ])
+  const historyOf = new Map(history.map((h) => [String(h._id), { reports: h.total, actioned: h.actioned }]))
+  // Moderators see the real name and account state, even for suspended authors.
+  const accounts = new Map(
+    (await UserModel.find({ _id: { $in: authorIds } }, { 'profile.fullName': 1, status: 1, role: 1 }).lean()).map((u) => [String(u._id), u]),
+  )
+  const accountOf = (id: Types.ObjectId) => {
+    const u = accounts.get(String(id))
+    return u ? { id: String(id), name: u.profile.fullName, accountStatus: u.status as 'active' | 'suspended', role: u.role } : { id: String(id), name: 'Deleted account', accountStatus: 'deleted' as const, role: null }
+  }
   const postById = new Map(posts.map((p) => [String(p._id), p]))
   const commentById = new Map(comments.map((c) => [String(c._id), c]))
   const items = [...groups.values()].map((group) => {
@@ -85,8 +100,11 @@ export async function reportQueue(status: 'open' | 'actioned' | 'dismissed') {
       title: content && 'title' in content ? content.title : null,
       excerpt: content ? excerptOf(content.body, 400) : null,
       contentStatus: content?.status ?? 'deleted',
-      author: author(first.targetAuthor),
+      author: { ...accountOf(first.targetAuthor), history: historyOf.get(String(first.targetAuthor)) ?? { reports: 0, actioned: 0 } },
       reports: group.map((r) => ({ id: String(r._id), reason: r.reason, details: r.details, reporter: author(r.reporter).name, createdAt: r.createdAt.toISOString() })),
+      resolution: first.resolvedAt
+        ? { action: first.action, note: first.resolutionNote ?? null, by: first.resolvedBy ? author(first.resolvedBy).name : null, at: first.resolvedAt.toISOString() }
+        : null,
       latestAt: first.createdAt.toISOString(),
     }
   })
@@ -113,8 +131,14 @@ export async function moderate(admin: UserDocument, input: { targetType: Target;
   }
   const resolved = await CommunityReportModel.updateMany(
     { targetType: input.targetType, target: target._id, status: 'open' },
-    { $set: { status: input.action === 'dismiss' ? 'dismissed' : 'actioned', action: input.action, resolvedBy: admin._id, resolvedAt: new Date() } },
+    { $set: { status: input.action === 'dismiss' ? 'dismissed' : 'actioned', action: input.action, resolvedBy: admin._id, resolvedAt: new Date(), resolutionNote: input.note || null } },
   )
+  await recordAudit(admin, {
+    action: `moderation.${input.action}`,
+    targetType: input.targetType,
+    targetId: target._id,
+    metadata: { from: target.status, to: nextStatus, reportsResolved: resolved.modifiedCount, note: input.note || null, author: String(target.author) },
+  })
   if (input.action !== 'dismiss' && target.status !== nextStatus)
     await publishActivity({ type: 'community.content.moderated', recipient: target.author, actor: admin._id, targetType: input.targetType, targetId: new Types.ObjectId(String(target._id)), action: input.action })
   return { status: nextStatus, reportsResolved: resolved.modifiedCount }

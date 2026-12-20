@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { careerPathSlugs } from '../../config/catalog.js'
 import { publicUrlSchema, repoUrlSchema } from '../../lib/urls.js'
 import { parse } from '../../lib/validate.js'
-import { getAuth, requireAuth, requireRole } from '../../middleware/auth.js'
+import { getAuth, requireAuth, requirePermission } from '../../middleware/auth.js'
 import {
   communityCommentLimiter,
   communityFollowLimiter,
@@ -164,14 +164,17 @@ communityRouter.post('/reports', communityReportLimiter, async (req: Request, re
   res.status(201).json(await report(me(req), parse(reportSchema, req.body)))
 })
 
-/* ---------- Moderation (admins only) ---------- */
+/* ---------- Moderation (moderators and admins) ---------- */
 
 export const communityAdminRouter = Router()
-communityAdminRouter.use(requireAuth, requireRole('admin'))
+communityAdminRouter.use(requireAuth, requirePermission('moderation.manage'))
 
 communityAdminRouter.get('/reports', async (req: Request, res: Response) => {
-  const { status } = parse(z.object({ status: z.enum(['open', 'actioned', 'dismissed']).default('open') }), req.query)
-  res.json({ items: await reportQueue(status) })
+  const { status, type } = parse(
+    z.object({ status: z.enum(['open', 'actioned', 'dismissed']).default('open'), type: z.enum(['post', 'comment']).optional() }),
+    req.query,
+  )
+  res.json({ items: await reportQueue(status, type) })
 })
 communityAdminRouter.post('/moderate', async (req: Request, res: Response) => {
   const input = parse(

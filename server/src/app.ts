@@ -1,12 +1,15 @@
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express from 'express'
+import mongoose from 'mongoose'
 import helmet from 'helmet'
 import { env } from './config/env.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { requireTrustedOrigin } from './middleware/security.js'
 import { authRouter } from './modules/auth/auth.routes.js'
-import { adminRouter } from './modules/admin/admin.routes.js'
+import { adminApi } from './modules/admin/index.js'
+import { accountRouter } from './modules/account/account.routes.js'
+import { publicPlatformInfo } from './modules/platform/platform.service.js'
 import { aiRouter, assistantRouter } from './modules/assistant/assistant.routes.js'
 import { discoveryRouter } from './modules/discovery/discovery.routes.js'
 import { careersRouter, progressRouter, roadmapsRouter } from './modules/careers/careers.routes.js'
@@ -40,6 +43,9 @@ export function createApp() {
       credentials: true,
     }),
   )
+  // A full roadmap or quiz can exceed the general limit; only staff routes accept up to 256 KB.
+  // The first parser to read a body wins, so this must come before the general one.
+  app.use('/api/admin', express.json({ limit: '256kb' }))
   app.use(express.json({ limit: '20kb' }))
   app.use(cookieParser())
 
@@ -55,8 +61,21 @@ export function createApp() {
     res.set('Cache-Control', 'no-store')
     next()
   })
-  api.get('/health', (_req, res) => {
-    res.json({ status: 'ok' })
+  /** For uptime checks: 200 when the API can reach the database, 503 when it cannot. Reveals nothing else. */
+  api.get('/health', async (_req, res) => {
+    let database = mongoose.connection.readyState === 1
+    if (database) {
+      try {
+        await mongoose.connection.db?.admin().ping()
+      } catch {
+        database = false
+      }
+    }
+    res.status(database ? 200 : 503).json({ status: database ? 'ok' : 'degraded', database: database ? 'up' : 'down' })
+  })
+  /** Site-wide notices and the community rules, for every visitor. */
+  api.get('/platform', async (_req, res) => {
+    res.json(await publicPlatformInfo())
   })
   api.use('/auth', authRouter)
   api.use('/avatars', avatarsRouter)
@@ -83,7 +102,8 @@ export function createApp() {
   api.use('/ai', aiRouter)
   api.use('/community', communityRouter)
   api.use('/admin/community', communityAdminRouter)
-  api.use('/admin', adminRouter)
+  api.use('/admin', adminApi)
+  api.use('/account', accountRouter)
   api.use('/notifications', notificationsRouter)
   api.use('/partners', partnersRouter)
   api.use('/jobs', jobsRouter)

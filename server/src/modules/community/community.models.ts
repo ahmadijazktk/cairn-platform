@@ -121,12 +121,15 @@ const reportSchema = new Schema(
     resolvedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     resolvedAt: { type: Date, default: null },
     action: { type: String, enum: ['hide', 'remove', 'restore', 'dismiss', null], default: null },
+    /** The moderator's note on the decision, shown in the moderation history. */
+    resolutionNote: { type: String, default: null, maxlength: 300 },
   },
   { timestamps: true },
 )
 // A member reports a piece of content once.
 reportSchema.index({ reporter: 1, targetType: 1, target: 1 }, { unique: true })
 reportSchema.index({ status: 1, createdAt: -1 })
+reportSchema.index({ targetAuthor: 1, createdAt: -1 })
 reportSchema.index({ targetType: 1, target: 1, status: 1 })
 
 export type Post = InferSchemaType<typeof postSchema>

@@ -5,7 +5,7 @@ import { AppError } from '../../lib/errors.js'
 import { assertAllowance, extractJsonObject, runAI } from '../ai/aiClient.js'
 import { aiConfig } from '../ai/config.js'
 import { CareerPathModel } from '../careers/careerPath.model.js'
-import type { CareerRecord, RoadmapRecord } from '../careers/careers.service.js'
+import { type CareerRecord, listedCareers, type RoadmapRecord } from '../careers/careers.service.js'
 import { RoadmapModel } from '../careers/roadmap.model.js'
 import { ProjectModel } from '../projects/project.model.js'
 import { resourcesForTopic } from '../resources/resources.service.js'
@@ -21,7 +21,8 @@ interface CareerFacts {
 
 async function loadCareers() {
   const [careers, roadmaps] = await Promise.all([
-    CareerPathModel.find().lean<CareerRecord[]>(),
+    // Draft careers are never recommended.
+    CareerPathModel.find(listedCareers).lean<CareerRecord[]>(),
     RoadmapModel.find({}, { careerPath: 1, 'stages.key': 1, 'stages.title': 1, 'stages.technologies': 1, 'stages.topics.key': 1, 'stages.topics.title': 1, 'stages.topics.optional': 1 }).lean<RoadmapRecord[]>(),
   ])
   const roadmapOf = new Map(roadmaps.map((r) => [String(r.careerPath), r]))

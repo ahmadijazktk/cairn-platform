@@ -4,7 +4,7 @@ import { getAuth, requireAuth } from '../../middleware/auth.js'
 import { trackLearning } from '../learning/tracking.service.js'
 import { serializeUser } from '../users/user.serializer.js'
 import { preferencesSchema, selectPrimarySchema, slugSchema, topicKeySchema } from './careers.schemas.js'
-import { careerNotFound, getCareerDetail, getRoadmap, listCareers } from './careers.service.js'
+import { careerNotFound, getCareerDetail, getRoadmap, listCareers, listedCareers } from './careers.service.js'
 import { CareerPathModel } from './careerPath.model.js'
 import {
   completeTopic,
@@ -31,7 +31,8 @@ careersRouter.get('/', async (_req: Request, res: Response) => {
 careersRouter.put('/primary', requireAuth, async (req: Request, res: Response) => {
   const { slug } = parse(selectPrimarySchema, req.body)
   const { user } = getAuth(req)
-  if (slug && !(await CareerPathModel.exists({ slug }))) throw careerNotFound()
+  // A draft career cannot be newly chosen; someone already on it may keep it.
+  if (slug && slug !== user.profile.careerPath && !(await CareerPathModel.exists({ slug, ...listedCareers }))) throw careerNotFound()
   user.profile.careerPath = slug
   await user.save()
   res.json({ user: serializeUser(user) })

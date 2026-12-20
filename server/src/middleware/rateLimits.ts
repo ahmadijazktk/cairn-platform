@@ -72,3 +72,8 @@ export const communityReactLimiter = userLimiter(15, 300, 'Too many reactions in
 export const communityFollowLimiter = userLimiter(15, 100, 'Too many follow changes in a short time. Please wait a moment.')
 export const communityReportLimiter = userLimiter(60, 20, 'You have sent a lot of reports. Please wait before sending more.')
 export const partnerLimiter = userLimiter(60, 40, 'Too many partner changes in a short time. Please wait a little.')
+
+/** Staff tools: far above normal use, low enough to stop a runaway script or stolen session hammering the API. */
+export const adminLimiter = userLimiter(15, 900, 'Too many admin requests in a short time. Please wait a moment.')
+/** Account deletion needs the password, so this also slows password guessing through it. */
+export const accountDeletionLimiter = userLimiter(60, 5, 'Too many attempts. Please wait an hour and try again.')

@@ -10,8 +10,9 @@ import { UnreadProvider } from '@/features/notifications/UnreadProvider'
 import { useUnread } from '@/features/notifications/unreadContext'
 import { browserTimeZone, progressApi } from '@/features/progress/progressApi'
 import { useSignOut } from '@/features/auth/useSignOut'
+import { PlatformNotices } from '@/features/platform/PlatformNotices'
 import { cn } from '@/lib/cn'
-import { type AppNavItem, appNav } from './appNav'
+import { type AppNavItem, visibleNav } from './appNav'
 
 const DESKTOP_QUERY = '(min-width: 62rem)'
 
@@ -82,7 +83,7 @@ function SidebarContent() {
       </div>
 
       <nav aria-label="App" className="flex-1 overflow-y-auto px-3 pb-6">
-        {appNav.map((group) => (
+        {visibleNav(user).map((group) => (
           <div key={group.title} className="mt-5 first:mt-2">
             <p className="px-3 pb-2 text-label font-medium tracking-wide text-ink-muted/80 uppercase">{group.title}</p>
             <ul className="space-y-0.5">
@@ -253,6 +254,7 @@ function AppFrame() {
       </dialog>
 
       <main id="app-main" tabIndex={-1} className="min-w-0 focus:outline-none lg:pl-64">
+        <PlatformNotices className="px-4 pt-4 sm:px-6 lg:px-10" />
         <Outlet />
       </main>
     </div>

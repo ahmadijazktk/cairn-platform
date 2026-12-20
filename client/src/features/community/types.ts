@@ -135,7 +135,16 @@ export interface ReportItem {
   title: string | null
   excerpt: string | null
   contentStatus: ContentStatus | 'deleted'
-  author: Author
+  /** The author's account as moderators see it: real name and state, plus how often they were reported before. */
+  author: {
+    id: string
+    name: string
+    accountStatus: 'active' | 'suspended' | 'deleted'
+    role: 'learner' | 'moderator' | 'admin' | null
+    history: { reports: number; actioned: number }
+  }
   reports: Array<{ id: string; reason: ReportReason; details: string; reporter: string; createdAt: string }>
+  /** Set once a moderator decided. */
+  resolution: { action: 'hide' | 'remove' | 'restore' | 'dismiss' | null; note: string | null; by: string | null; at: string } | null
   latestAt: string
 }

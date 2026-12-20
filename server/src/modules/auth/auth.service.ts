@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import { env } from '../../config/env.js'
 import { AppError, validationError } from '../../lib/errors.js'
 import { sendEmail } from '../../lib/mailer.js'
+import { CareerPathModel } from '../careers/careerPath.model.js'
 import { UserModel } from '../users/user.model.js'
 import type { loginSchema, registerSchema } from './auth.schemas.js'
 import { PasswordResetModel } from './passwordReset.model.js'
@@ -30,13 +31,15 @@ export const hashPassword = (password: string) => bcrypt.hash(password, BCRYPT_C
 
 export async function registerUser(input: z.infer<typeof registerSchema>) {
   if (await UserModel.exists({ email: input.email })) throw emailTaken()
+  // A career an admin has unpublished cannot be chosen at sign-up; the learner can pick one later.
+  const careerPath = input.careerPath && !(await CareerPathModel.exists({ slug: input.careerPath, status: 'draft' })) ? input.careerPath : null
 
   try {
     return await UserModel.create({
       email: input.email,
       passwordHash: await hashPassword(input.password),
       lastLoginAt: new Date(),
-      profile: { fullName: input.fullName, careerPath: input.careerPath },
+      profile: { fullName: input.fullName, careerPath },
     })
   } catch (error) {
     // Two sign-ups racing for the same email: the unique index decides.

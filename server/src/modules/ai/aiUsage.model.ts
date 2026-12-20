@@ -10,7 +10,8 @@ export type AIFeature = (typeof aiFeatures)[number]
  */
 const aiUsageSchema = new Schema(
   {
-    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    /** Null once the account is deleted: the usage record stays for cost totals, without the person. */
+    user: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     feature: { type: String, enum: aiFeatures, required: true },
     provider: { type: String, required: true },
     model: { type: String, required: true },

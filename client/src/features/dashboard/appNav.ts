@@ -1,5 +1,12 @@
 import {
   Bell,
+  Bot,
+  FileClock,
+  Gauge,
+  LibraryBig,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserCog,
   Bookmark,
   Activity,
   HeartHandshake,
@@ -20,6 +27,8 @@ import {
   Users,
 } from 'lucide-react'
 import { routes } from '@/config/site'
+import { adminRoutes, can } from '@/features/admin/access'
+import type { Permission, User } from '@/features/auth/types'
 
 export interface AppNavItem {
   label: string
@@ -33,6 +42,8 @@ export interface AppNavItem {
   end?: boolean
   /** Shows the unread notification count. */
   unreadBadge?: boolean
+  /** Staff pages: shown only to roles that have this permission. */
+  permission?: Permission
 }
 
 export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
@@ -69,4 +80,23 @@ export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
       { label: 'Settings', to: routes.settings, icon: Settings },
     ],
   },
+  {
+    title: 'Staff',
+    items: [
+      { label: 'Admin overview', to: adminRoutes.overview, icon: Gauge, end: true, permission: 'stats.view' },
+      { label: 'Users', to: adminRoutes.users, icon: UserCog, permission: 'users.view' },
+      { label: 'Moderation', to: adminRoutes.moderation, icon: ShieldCheck, permission: 'moderation.manage' },
+      { label: 'Content', to: adminRoutes.content, icon: LibraryBig, permission: 'content.manage' },
+      { label: 'AI usage', to: adminRoutes.ai, icon: Bot, permission: 'ai.view' },
+      { label: 'Platform settings', to: adminRoutes.settings, icon: SlidersHorizontal, permission: 'settings.manage' },
+      { label: 'Audit log', to: adminRoutes.audit, icon: FileClock, permission: 'audit.view' },
+    ],
+  },
 ]
+
+/** The groups and links this account can use: learners never see the staff group. */
+export function visibleNav(user: Pick<User, 'permissions'>) {
+  return appNav
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(user, item.permission)) }))
+    .filter((group) => group.items.length > 0)
+}

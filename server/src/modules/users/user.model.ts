@@ -1,5 +1,6 @@
 import { type HydratedDocument, type InferSchemaType, model, Schema } from 'mongoose'
 import { careerPathSlugs, experienceLevels, interestAreas } from '../../config/catalog.js'
+import { roles } from './roles.js'
 
 /**
  * The profile is embedded in the user document: it is always read with the
@@ -106,10 +107,18 @@ const userSchema = new Schema(
   {
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
     passwordHash: { type: String, required: true, select: false },
-    /** Ready for the admin dashboard; every account starts as a learner. */
-    role: { type: String, enum: ['learner', 'admin'], default: 'learner' },
-    /** Lets an administrator disable an account without deleting its data. */
+    /** Every account starts as a learner; see roles.ts for what each role may do. */
+    role: { type: String, enum: roles, default: 'learner' },
+    /** Lets an administrator or moderator disable an account without deleting its data. */
     status: { type: String, enum: ['active', 'suspended'], default: 'active' },
+    /** Why and when the account was suspended, shown to staff only. */
+    suspension: {
+      type: new Schema(
+        { reason: { type: String, maxlength: 500, default: '' }, at: { type: Date, required: true }, by: { type: Schema.Types.ObjectId, ref: 'User', default: null } },
+        { _id: false },
+      ),
+      default: null,
+    },
     /** Set once email verification exists; unused until then. */
     emailVerifiedAt: { type: Date, default: null },
     profile: { type: profileSchema, required: true },
@@ -126,6 +135,8 @@ userSchema.index({ email: 1 }, { unique: true })
 // Supports future discovery features ("learners on this path") and admin filtering.
 userSchema.index({ 'profile.careerPath': 1 })
 userSchema.index({ role: 1, status: 1 })
+// Admin statistics: registrations over time.
+userSchema.index({ createdAt: -1 })
 // The reminder sweep only visits learners who turned reminders on.
 userSchema.index({ 'settings.reminder.enabled': 1, status: 1 })
 userSchema.index({ 'portfolio.handle': 1 }, { unique: true, partialFilterExpression: { 'portfolio.handle': { $type: 'string' } } })

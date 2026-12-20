@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express'
 import { AppError, unauthorized } from '../lib/errors.js'
 import { clearSessionCookie, readSessionCookie } from '../modules/auth/cookies.js'
 import { resolveSession } from '../modules/auth/session.service.js'
+import { type Permission, type Role, can } from '../modules/users/roles.js'
 import type { UserDocument } from '../modules/users/user.model.js'
 
 export interface AuthContext {
@@ -46,10 +47,20 @@ export function getAuth(req: Request): AuthContext {
   return req.auth
 }
 
-/** Only admins may continue (the admin content API, and later the admin dashboard). */
-export function requireRole(role: 'admin') {
+const forbidden = () => new AppError(403, 'FORBIDDEN', 'You do not have access to this area.')
+
+/** Only the listed roles may continue. */
+export function requireRole(...allowed: Role[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    if (getAuth(req).user.role !== role) throw new AppError(403, 'FORBIDDEN', 'You do not have access to this area.')
+    if (!allowed.includes(getAuth(req).user.role as Role)) throw forbidden()
+    next()
+  }
+}
+
+/** Only roles holding the permission may continue (see modules/users/roles.ts). */
+export function requirePermission(permission: Permission) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!can(getAuth(req).user.role, permission)) throw forbidden()
     next()
   }
 }

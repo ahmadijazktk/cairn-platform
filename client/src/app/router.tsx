@@ -1,6 +1,7 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { plannedPages, routes } from '@/config/site'
 import { AuthPending, GuestOnly, RequireAuth } from '@/features/auth/RouteGuards'
+import type { Permission } from '@/features/auth/types'
 import { LandingPage } from '@/features/landing/LandingPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
 import { NotFoundPage, PlannedPage } from '@/pages/StatusPage'
@@ -37,7 +38,6 @@ const page = {
   communityPost: () => import('@/features/community/PostPage').then((m) => ({ Component: m.PostPage })),
   communityEditor: () => import('@/features/community/PostEditorPage').then((m) => ({ Component: m.PostEditorPage })),
   communityMember: () => import('@/features/community/MemberPage').then((m) => ({ Component: m.MemberPage })),
-  communityModeration: () => import('@/features/community/ModerationPage').then((m) => ({ Component: m.ModerationPage })),
   progress: () => import('@/features/progress/ProgressPage').then((m) => ({ Component: m.ProgressPage })),
   notifications: () => import('@/features/notifications/NotificationsPage').then((m) => ({ Component: m.NotificationsPage })),
   partners: () => import('@/features/partners/PartnersPage').then((m) => ({ Component: m.PartnersPage })),
@@ -53,6 +53,27 @@ const page = {
   roadmap: () => import('@/features/roadmap/RoadmapPage').then((m) => ({ Component: m.RoadmapPage })),
   settings: () => import('@/features/settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })),
 }
+
+/* Staff pages: a separate chunk family that learners never download. */
+const admin = {
+  overview: () => import('@/features/admin/OverviewPage').then((m) => ({ Component: m.OverviewPage })),
+  users: () => import('@/features/admin/UsersPage').then((m) => ({ Component: m.UsersPage })),
+  moderation: () => import('@/features/admin/ModerationPage').then((m) => ({ Component: m.ModerationPage })),
+  content: () => import('@/features/admin/ContentPage').then((m) => ({ Component: m.ContentPage })),
+  career: () => import('@/features/admin/CareerEditorPage').then((m) => ({ Component: m.CareerEditorPage })),
+  resource: () => import('@/features/admin/LearningEditors').then((m) => ({ Component: m.ResourceEditorPage })),
+  course: () => import('@/features/admin/LearningEditors').then((m) => ({ Component: m.CourseEditorPage })),
+  quiz: () => import('@/features/admin/PracticeEditors').then((m) => ({ Component: m.QuizEditorPage })),
+  project: () => import('@/features/admin/PracticeEditors').then((m) => ({ Component: m.ProjectEditorPage })),
+  ai: () => import('@/features/admin/AIPage').then((m) => ({ Component: m.AIPage })),
+  settings: () => import('@/features/admin/SettingsAdminPage').then((m) => ({ Component: m.SettingsAdminPage })),
+  audit: () => import('@/features/admin/AuditPage').then((m) => ({ Component: m.AuditPage })),
+}
+
+const guarded = (permission: Permission, children: RouteObject[]): RouteObject => ({
+  lazy: () => import('@/features/admin/RequirePermission').then((m) => ({ Component: () => <m.RequirePermission permission={permission} /> })),
+  children,
+})
 
 const comingSoon = (feature: 'practice') => () =>
   import('@/features/dashboard/ComingSoonPage').then((m) => ({ Component: () => <m.ComingSoonPage feature={feature} /> }))
@@ -129,13 +150,29 @@ export const router = createBrowserRouter([
               { path: 'dashboard/assistant/:id', lazy: page.assistant },
               { path: routes.communityHub, lazy: page.communityFeed },
               { path: routes.communityNew, lazy: page.communityEditor },
-              { path: routes.communityModeration, lazy: page.communityModeration },
+              { path: routes.communityModeration, element: <Navigate to="/admin/moderation" replace /> },
               { path: 'dashboard/community/posts/:id', lazy: page.communityPost },
               { path: 'dashboard/community/posts/:id/edit', lazy: page.communityEditor },
               { path: 'dashboard/community/members/:id', lazy: page.communityMember },
               { path: routes.profile, lazy: page.profile },
               { path: routes.editProfile, lazy: page.editProfile },
               { path: routes.settings, lazy: page.settings },
+
+              // Staff. Each request is also checked on the server.
+              guarded('stats.view', [{ path: 'admin', lazy: admin.overview }]),
+              guarded('users.view', [{ path: 'admin/users', lazy: admin.users }]),
+              guarded('moderation.manage', [{ path: 'admin/moderation', lazy: admin.moderation }]),
+              guarded('content.manage', [
+                { path: 'admin/content', lazy: admin.content },
+                { path: 'admin/content/careers/:slug', lazy: admin.career },
+                { path: 'admin/content/resources/:slug', lazy: admin.resource },
+                { path: 'admin/content/courses/:slug', lazy: admin.course },
+                { path: 'admin/content/quizzes/:slug', lazy: admin.quiz },
+                { path: 'admin/content/projects/:slug', lazy: admin.project },
+              ]),
+              guarded('ai.view', [{ path: 'admin/ai', lazy: admin.ai }]),
+              guarded('settings.manage', [{ path: 'admin/settings', lazy: admin.settings }]),
+              guarded('audit.view', [{ path: 'admin/audit', lazy: admin.audit }]),
             ],
           },
         ],

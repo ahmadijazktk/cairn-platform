@@ -102,7 +102,7 @@ export async function saveAnswers(userId: Types.ObjectId, id: string, input: { a
   const set: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(answers)) set[`answers.${key}`] = value
   if (input.step !== undefined) set.step = Math.min(input.step, questionnaire.length - 1)
-  const updated = await CareerAssessmentModel.findOneAndUpdate({ _id: a._id, user: userId, status: 'draft' }, { $set: set }, { new: true }).lean<Assessment>()
+  const updated = await CareerAssessmentModel.findOneAndUpdate({ _id: a._id, user: userId, status: 'draft' }, { $set: set }, { returnDocument: 'after' }).lean<Assessment>()
   if (!updated) throw new AppError(409, 'ASSESSMENT_SUBMITTED', 'This assessment has already been submitted.')
   return serializeAssessment(updated)
 }
@@ -117,7 +117,7 @@ export async function submitAssessment(userId: Types.ObjectId, id: string) {
   if (Object.keys(errors).length) throw new AppError(400, 'VALIDATION_ERROR', 'Please answer every required question.', errors)
 
   // Claim the draft first so a double submit cannot create two results.
-  const claimed = await CareerAssessmentModel.findOneAndUpdate({ _id: a._id, user: userId, status: 'draft' }, { $set: { status: 'submitted', submittedAt: new Date() } }, { new: true })
+  const claimed = await CareerAssessmentModel.findOneAndUpdate({ _id: a._id, user: userId, status: 'draft' }, { $set: { status: 'submitted', submittedAt: new Date() } }, { returnDocument: 'after' })
   if (!claimed) return getAssessment(userId, id)
   try {
     const recommendation = await buildRecommendation(userId, answers, { allowAI: true })

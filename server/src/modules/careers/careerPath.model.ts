@@ -33,6 +33,13 @@ const careerPathSchema = new Schema(
     related: { type: [{ type: String, enum: careerPathSlugs }], default: [] },
     /** Display order in listings. */
     order: { type: Number, required: true },
+    /**
+     * Draft careers are left out of listings and recommendations. Their pages
+     * still open, so learners already following one keep their roadmap.
+     */
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+    /** 'admin' once edited in the admin dashboard; the content sync then leaves the career and roadmap alone. */
+    managedBy: { type: String, enum: ['seed', 'admin'], default: 'seed' },
   },
   { timestamps: true },
 )

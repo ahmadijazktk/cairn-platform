@@ -5,8 +5,10 @@ import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/Feedback'
 import { FormAlert, Spinner } from '@/components/ui/Form'
 import { SearchField } from '@/components/ui/SearchField'
+import { adminRoutes, can } from '@/features/admin/access'
 import { routes } from '@/config/site'
 import { useCurrentUser } from '@/features/auth/authContext'
+import { usePlatformInfo } from '@/features/platform/platformApi'
 import { LoadError } from '@/features/careers/LoadError'
 import { PageShell } from '@/features/dashboard/PageShell'
 import { ApiError } from '@/lib/api'
@@ -35,12 +37,16 @@ const emptyCopy: Record<View, { title: string; body: string }> = {
   saved: { title: 'No saved posts', body: 'Use Save on any post to keep it here for later.' },
 }
 
+/* The same defaults the server uses until an admin writes custom rules. */
+const defaultRules = ['Be kind and specific.', 'Share what you tried when you ask for help.', 'Don’t post anyone’s private information.', 'Report anything that breaks these rules.']
+
 const selectClass = 'h-10 cursor-pointer rounded-lg bg-surface px-3 text-sm text-ink ring-1 ring-line outline-none focus:ring-2 focus:ring-lavender-ink'
 
 /** The community feed: views, search and filters live in the URL, so they can be shared and survive reloads. */
 export function CommunityPage() {
   usePageTitle('Community')
   const user = useCurrentUser()
+  const platform = usePlatformInfo()
   const [params, setParams] = useSearchParams()
   const view = (views.some((v) => v.value === params.get('view')) ? params.get('view') : 'latest') as View
   const filters: FeedParams = {
@@ -236,8 +242,8 @@ export function CommunityPage() {
                 {plural(me.data.counts.posts, 'post')} · {plural(me.data.counts.followers, 'follower')} · {me.data.counts.following} following
               </p>
             )}
-            {user.role === 'admin' && (
-              <Link to={routes.communityModeration} className="mt-3 inline-flex items-center gap-1.5 text-ink-muted hover:text-ink">
+            {can(user, 'moderation.manage') && (
+              <Link to={adminRoutes.moderation} className="mt-3 inline-flex items-center gap-1.5 text-ink-muted hover:text-ink">
                 <ShieldCheck aria-hidden className="size-4" /> Moderation queue
               </Link>
             )}
@@ -280,7 +286,11 @@ export function CommunityPage() {
 
           <div className="border-t border-line pt-6 leading-relaxed text-ink-muted">
             <h2 className="text-label font-medium uppercase">Community guidelines</h2>
-            <p className="mt-2">Be kind and specific. Share what you tried when you ask for help. Don’t post anyone’s private information. Report anything that breaks these rules.</p>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              {(platform?.communityRules ?? defaultRules).map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ul>
           </div>
         </aside>
       </div>

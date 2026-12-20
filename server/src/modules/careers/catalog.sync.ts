@@ -10,6 +10,8 @@ export interface SyncReport {
   created: string[]
   updated: string[]
   unchanged: string[]
+  /** Careers edited in the admin dashboard, which the sync does not overwrite. */
+  adminOwned: string[]
   /** Careers whose roadmap change was refused because it would drop learners' progress. */
   blocked: Array<{ slug: string; reason: string }>
 }
@@ -28,7 +30,7 @@ const hashOf =(career: CareerContent) => createHash('sha256').update(JSON.string
  * Writes the authored career and roadmap content (src/content) to MongoDB.
  *
  * Safe to run on every start: a career is only written when its content hash
- * changed. A roadmap update that removes topic keys learners have completed is
+ * changed, and careers edited in the admin dashboard are skipped. A roadmap update that removes topic keys learners have completed is
  * refused unless the keys are listed in `retiredTopicKeys` or kept as a topic's
  * `formerKeys`, so progress is never silently lost.
  */
@@ -38,13 +40,17 @@ export async function syncCatalog(careers: CareerContent[] = careerContent): Pro
     throw new Error(`Career content is invalid:\n- ${problems.join('\n- ')}`)
   }
 
-  const report: SyncReport = { created: [], updated: [], unchanged: [], blocked: [] }
+  const report: SyncReport = { created: [], updated: [], unchanged: [], adminOwned: [], blocked: [] }
 
   for (const [order, career] of careers.entries()) {
     const { roadmap, ...profile } = career
     const contentHash = hashOf(career)
 
     const existing = await CareerPathModel.findOne({ slug: career.slug }).lean()
+    if (existing?.managedBy === 'admin') {
+      report.adminOwned.push(career.slug)
+      continue
+    }
     const existingRoadmap = existing ? await RoadmapModel.findOne({ careerPath: existing._id }).lean() : null
 
     if (existingRoadmap?.contentHash === contentHash && existing?.order === order) {

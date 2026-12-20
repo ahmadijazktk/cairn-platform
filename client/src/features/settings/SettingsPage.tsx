@@ -8,6 +8,7 @@ import { PageShell } from '@/features/dashboard/PageShell'
 import { NotificationPreferences } from '@/features/notifications/NotificationPreferences'
 import { ChangePasswordForm } from '@/features/profile/ChangePasswordForm'
 import { cn } from '@/lib/cn'
+import { DeleteAccount, PrivacySummary } from './AccountPrivacy'
 import { useTheme } from '@/lib/theme'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -96,6 +97,14 @@ export function SettingsPage() {
             <LogOut aria-hidden />
             Sign out
           </Button>
+        </Row>
+
+        <Row id="privacy" title="Privacy" description="Who can see what you do on CAIRN.">
+          <PrivacySummary />
+        </Row>
+
+        <Row id="delete-account" title="Delete account" description="Removes your account and your data from CAIRN.">
+          <DeleteAccount />
         </Row>
       </div>
     </PageShell>

@@ -11,7 +11,10 @@ import { RoadmapModel } from './roadmap.model.js'
  */
 
 /** A career as stored: the authored profile plus its id and display order. */
-export type CareerRecord = CareerProfileContent & { _id: Types.ObjectId; order: number }
+export type CareerRecord = CareerProfileContent & { _id: Types.ObjectId; order: number; status?: 'published' | 'draft'; managedBy?: 'seed' | 'admin' }
+
+/** Careers shown in listings and recommendations. Documents written before statuses existed count as published. */
+export const listedCareers = { status: { $ne: 'draft' as const } }
 
 /** A roadmap as stored. Topic arrays default to empty in the database. */
 export type TopicRecord = TopicContent & { prerequisites: string[]; formerKeys: string[] }
@@ -99,7 +102,7 @@ function serializeRoadmap(roadmap: RoadmapDoc) {
 
 export async function listCareers() {
   const [careers, roadmaps] = await Promise.all([
-    CareerPathModel.find().sort({ order: 1 }).lean<CareerRecord[]>(),
+    CareerPathModel.find(listedCareers).sort({ order: 1 }).lean<CareerRecord[]>(),
     RoadmapModel.find({}, { careerPath: 1, 'stages.topics.hours': 1, 'stages.topics.optional': 1 }).lean<RoadmapRecord[]>(),
   ])
   const byCareer = new Map(roadmaps.map((roadmap) => [String(roadmap.careerPath), roadmap]))
@@ -124,6 +127,8 @@ export async function getCareerDetail(slug: CareerPathSlug) {
   const roadmap = await findRoadmap(career._id)
   return {
     ...serializeSummary(career, roadmap),
+    /** False for draft careers: their pages open for learners already following them, but they are not listed. */
+    listed: career.status !== 'draft',
     overview: career.overview,
     dayToDay: career.dayToDay,
     responsibilities: career.responsibilities,

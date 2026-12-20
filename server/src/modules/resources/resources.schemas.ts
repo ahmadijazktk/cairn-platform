@@ -147,7 +147,7 @@ export const courseInputSchema = z
   .strict()
 
 export const coursePatchSchema = z
-  .object(courseFields)
+  .object({ ...courseFields, modules: z.array(moduleInputSchema).max(50) })
   .partial()
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update.' })

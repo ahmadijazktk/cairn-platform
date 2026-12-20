@@ -52,6 +52,8 @@ const learningActivitySchema = new Schema(
 
 learningActivitySchema.index({ user: 1, key: 1 }, { unique: true })
 learningActivitySchema.index({ user: 1, revokedAt: 1, date: -1 })
+// Platform statistics over a date range.
+learningActivitySchema.index({ at: -1 })
 
 export type LearningActivity = InferSchemaType<typeof learningActivitySchema>
 export type LearningActivityRecord = LearningActivity & { _id: Types.ObjectId; createdAt: Date }

@@ -1,3 +1,4 @@
+import { permissionsOf } from './roles.js'
 import type { UserDocument } from './user.model.js'
 
 /** The only shape in which a user leaves the API. Never includes the password hash. */
@@ -7,6 +8,8 @@ export function serializeUser(user: UserDocument) {
     id: user.id as string,
     email: user.email,
     role: user.role,
+    /** What the role allows, so the client can show staff navigation. The server checks every request itself. */
+    permissions: permissionsOf(user.role),
     createdAt: user.createdAt,
     /** The learner's time zone for streaks and reminders; null until set. */
     timezone: user.settings?.timezone ?? null,

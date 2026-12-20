@@ -121,7 +121,7 @@ export async function getConversation(userId: Types.ObjectId, id: string) {
 
 export async function renameConversation(userId: Types.ObjectId, id: string, title: string) {
   const c = await own(userId, id)
-  const updated = await AIConversationModel.findOneAndUpdate({ _id: c._id, user: userId }, { $set: { title, titleEdited: true } }, { new: true }).lean<ConversationRecord>()
+  const updated = await AIConversationModel.findOneAndUpdate({ _id: c._id, user: userId }, { $set: { title, titleEdited: true } }, { returnDocument: 'after' }).lean<ConversationRecord>()
   return serializeConversation(updated!)
 }
 
@@ -213,7 +213,7 @@ export async function sendMessage(user: UserDocument, id: string, input: SendInp
   }
   if (newContext) set.context = newContext
   if (!c.titleEdited && c.title === DEFAULT_TITLE) set.title = input.content.replace(/\s+/g, ' ').trim().slice(0, 60) || DEFAULT_TITLE
-  const updated = await AIConversationModel.findOneAndUpdate({ _id: c._id, user: userId }, { $set: set, $inc: { messageCount: 2 } }, { new: true }).lean<ConversationRecord>()
+  const updated = await AIConversationModel.findOneAndUpdate({ _id: c._id, user: userId }, { $set: set, $inc: { messageCount: 2 } }, { returnDocument: 'after' }).lean<ConversationRecord>()
   return {
     conversation: serializeConversation(updated!),
     messages: [serializeMessage(userMessage!.toObject() as MessageRecord), serializeMessage(reply!.toObject() as MessageRecord)],

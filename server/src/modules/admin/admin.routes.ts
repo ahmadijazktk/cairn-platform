@@ -1,25 +1,22 @@
 /**
- * Content management for administrators: resources, courses, modules,
- * lessons, and project publication. Every route requires a signed-in user with the admin role; the
- * admin dashboard (a later phase) will be built on these endpoints.
+ * Content management for administrators: resources, courses, modules and
+ * lessons. Careers, quizzes and projects have their own files in this folder.
+ * Every route requires the content.manage permission (admins only).
  *
  * Records created or edited here become `managedBy: 'admin'`, so the content
  * seed never overwrites them.
  */
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
-import { careerContent } from '../../content/index.js'
-import { topicIndex } from '../../content/learning/validateLearning.js'
 import { AppError, validationError } from '../../lib/errors.js'
 import { parse } from '../../lib/validate.js'
-import { requireAuth, requireRole } from '../../middleware/auth.js'
+import { requirePermission } from '../../middleware/auth.js'
+import { assertTopicsExist, isAuthored } from './topics.js'
 import { type CourseRecord, CourseModel } from '../courses/course.model.js'
 import { courseNotFound, serializeCourseDetail } from '../courses/courses.service.js'
 import { EnrollmentModel } from '../courses/enrollment.model.js'
 import { BookmarkModel } from '../resources/bookmark.model.js'
 import { checkLink } from '../resources/linkCheck.js'
-import { AIUsageModel } from '../ai/aiUsage.model.js'
-import { aiConfig, aiConfigProblem, aiLimits } from '../ai/config.js'
 import { type ResourceRecord, publicationStatuses, ResourceModel } from '../resources/resource.model.js'
 import { uncheckedVerification } from '../resources/resource.sync.js'
 import {
@@ -36,11 +33,9 @@ import {
   verifyBatchSchema,
 } from '../resources/resources.schemas.js'
 import { resourceNotFound, serializeResource } from '../resources/resources.service.js'
-import { type ProjectRecord, ProjectModel } from '../projects/project.model.js'
-import { projectNotFound, serializeProjectSummary } from '../projects/projects.service.js'
 
 export const adminRouter = Router()
-adminRouter.use(requireAuth, requireRole('admin'))
+adminRouter.use(requirePermission('content.manage'))
 
 const conflict = (message: string) => new AppError(409, 'CONFLICT', message)
 const param = (value: unknown, notFound: () => AppError) => {
@@ -49,12 +44,6 @@ const param = (value: unknown, notFound: () => AppError) => {
   return result.data
 }
 
-const knownTopics = topicIndex(careerContent)
-function assertTopicsExist(topics: Array<{ career: string; topicKey: string }>, field = 'topics') {
-  const unknown = topics.filter((t) => !knownTopics.has(`${t.career}/${t.topicKey}`))
-  if (unknown.length)
-    throw validationError({ [field]: `Unknown roadmap topic: ${unknown.map((t) => `${t.career}/${t.topicKey}`).join(', ')}` })
-}
 
 const adminListQuery = z.object({
   status: z.enum(publicationStatuses).optional(),
@@ -110,7 +99,7 @@ adminRouter.get('/resources/:slug', async (req: Request, res: Response) => {
 
 adminRouter.post('/resources', async (req: Request, res: Response) => {
   const input = parse(resourceInputSchema, req.body)
-  assertTopicsExist(input.topics)
+  await assertTopicsExist(input.topics)
   if (await ResourceModel.exists({ slug: input.slug })) throw conflict('A resource with that slug already exists.')
   const created = await ResourceModel.create({
     ...input,
@@ -123,7 +112,7 @@ adminRouter.post('/resources', async (req: Request, res: Response) => {
 
 adminRouter.patch('/resources/:slug', async (req: Request, res: Response) => {
   const patch = parse(resourcePatchSchema, req.body)
-  if (patch.topics) assertTopicsExist(patch.topics)
+  if (patch.topics) await assertTopicsExist(patch.topics)
   const resource = await findResource(param(req.params.slug, resourceNotFound))
   const urlChanged = patch.url !== undefined && patch.url !== resource.url
   resource.set({ ...patch, managedBy: 'admin' })
@@ -147,7 +136,7 @@ adminRouter.put('/resources/:slug/status', async (req: Request, res: Response) =
  */
 adminRouter.delete('/resources/:slug', async (req: Request, res: Response) => {
   const resource = await findResource(param(req.params.slug, resourceNotFound))
-  if (resource.managedBy === 'seed') {
+  if (resource.managedBy === 'seed' || isAuthored('resource', resource.slug)) {
     resource.set({ status: 'archived', managedBy: 'admin' })
     await resource.save()
     res.json({ deleted: false, archived: true })
@@ -197,12 +186,12 @@ async function findCourse(slug: string) {
 
 const lessonKeysOf = (modules: Array<{ lessons: Array<{ key: string }> }>) => modules.flatMap((m) => m.lessons.map((l) => l.key))
 
-function assertUniqueKeys(modules: Array<{ key: string; lessons: Array<{ key: string; topics?: Array<{ career: string; topicKey: string }> }> }>) {
+async function assertUniqueKeys(modules: Array<{ key: string; lessons: Array<{ key: string; topics?: Array<{ career: string; topicKey: string }> }> }>) {
   const moduleKeys = modules.map((m) => m.key)
   const lessonKeys = lessonKeysOf(modules)
   if (new Set(moduleKeys).size !== moduleKeys.length) throw validationError({ modules: 'Module keys must be unique.' })
   if (new Set(lessonKeys).size !== lessonKeys.length) throw validationError({ modules: 'Lesson keys must be unique within a course.' })
-  for (const m of modules) for (const l of m.lessons) assertTopicsExist(l.topics ?? [], 'modules')
+  await assertTopicsExist(modules.flatMap((m) => m.lessons.flatMap((l) => l.topics ?? [])), 'modules')
 }
 
 async function saveCourse(course: InstanceType<typeof CourseModel>, res: Response, status = 200) {
@@ -230,7 +219,7 @@ adminRouter.get('/courses/:slug', async (req: Request, res: Response) => {
 
 adminRouter.post('/courses', async (req: Request, res: Response) => {
   const input = parse(courseInputSchema, req.body)
-  assertUniqueKeys(input.modules)
+  await assertUniqueKeys(input.modules)
   if (await CourseModel.exists({ slug: input.slug })) throw conflict('A course with that slug already exists.')
   const course = new CourseModel({ ...input, imageUrl: input.imageUrl ?? null, duration: input.duration ?? null, managedBy: 'admin' })
   await saveCourse(course, res, 201)
@@ -238,6 +227,8 @@ adminRouter.post('/courses', async (req: Request, res: Response) => {
 
 adminRouter.patch('/courses/:slug', async (req: Request, res: Response) => {
   const patch = parse(coursePatchSchema, req.body)
+  // Modules, when sent, replace the whole structure. Lesson completions stay stored and count again if a key returns.
+  if (patch.modules) await assertUniqueKeys(patch.modules)
   const course = await findCourse(param(req.params.slug, courseNotFound))
   course.set(patch)
   await saveCourse(course, res)
@@ -253,7 +244,7 @@ adminRouter.put('/courses/:slug/status', async (req: Request, res: Response) => 
 /** Same rule as resources: seeded courses are archived, admin-created ones deleted with their enrollments. */
 adminRouter.delete('/courses/:slug', async (req: Request, res: Response) => {
   const course = await findCourse(param(req.params.slug, courseNotFound))
-  if (course.managedBy === 'seed') {
+  if (course.managedBy === 'seed' || isAuthored('course', course.slug)) {
     course.set({ status: 'archived', managedBy: 'admin' })
     await course.save()
     res.json({ deleted: false, archived: true })
@@ -268,7 +259,7 @@ adminRouter.post('/courses/:slug/modules', async (req: Request, res: Response) =
   const input = parse(moduleCreateSchema, req.body)
   const course = await findCourse(param(req.params.slug, courseNotFound))
   const plain = course.toObject() as CourseRecord
-  assertUniqueKeys([...plain.modules, input])
+  await assertUniqueKeys([...plain.modules, input])
   course.modules.push({ ...input, summary: input.summary ?? null })
   await saveCourse(course, res, 201)
 })
@@ -297,7 +288,7 @@ adminRouter.post('/courses/:slug/modules/:moduleKey/lessons', async (req: Reques
   const target = course.modules.find((m) => m.key === req.params.moduleKey)
   if (!target) throw new AppError(404, 'MODULE_NOT_FOUND', 'That module is not part of this course.')
   const plain = course.toObject() as CourseRecord
-  assertUniqueKeys([...plain.modules, { key: '__new__', lessons: [input] }])
+  await assertUniqueKeys([...plain.modules, { key: '__new__', lessons: [input] }])
   target.lessons.push({ ...input, summary: input.summary ?? null })
   await saveCourse(course, res, 201)
 })
@@ -312,7 +303,7 @@ function findLesson(course: InstanceType<typeof CourseModel>, lessonKey: unknown
 
 adminRouter.patch('/courses/:slug/lessons/:lessonKey', async (req: Request, res: Response) => {
   const patch = parse(lessonPatchSchema, req.body)
-  if (patch.topics) assertTopicsExist(patch.topics)
+  if (patch.topics) await assertTopicsExist(patch.topics)
   const course = await findCourse(param(req.params.slug, courseNotFound))
   const { module, index } = findLesson(course, req.params.lessonKey)
   module.lessons[index].set(patch)
@@ -324,71 +315,4 @@ adminRouter.delete('/courses/:slug/lessons/:lessonKey', async (req: Request, res
   const { module, index } = findLesson(course, req.params.lessonKey)
   module.lessons.splice(index, 1)
   await saveCourse(course, res)
-})
-
-/* ---------- Projects: publication only. Content is authored in src/content/projects. ---------- */
-
-adminRouter.get('/projects', async (_req: Request, res: Response) => {
-  const projects = await ProjectModel.find({}).sort({ order: 1 }).lean<ProjectRecord[]>()
-  res.json({ items: projects.map((p) => ({ ...serializeProjectSummary(p), managedBy: p.managedBy })) })
-})
-
-/**
- * Publishes, unpublishes or archives a project. Learners who already have it
- * keep their progress and submission either way. The project becomes
- * admin-managed so the next seed does not undo the change.
- */
-adminRouter.put('/projects/:slug/status', async (req: Request, res: Response) => {
-  const { status } = parse(statusSchema, req.body)
-  const slug = keySchema.safeParse(req.params.slug)
-  if (!slug.success) throw projectNotFound()
-  const project = await ProjectModel.findOneAndUpdate({ slug: slug.data }, { $set: { status, managedBy: 'admin' } }, { new: true }).lean<ProjectRecord>()
-  if (!project) throw projectNotFound()
-  res.json({ project: { ...serializeProjectSummary(project), managedBy: project.managedBy } })
-})
-
-/**
- * AI usage over the last 30 days, by feature, provider and model. Token and
- * cost totals only include requests where the provider reported them.
- */
-adminRouter.get('/ai/usage', async (_req: Request, res: Response) => {
-  const since = new Date(Date.now() - 30 * 86_400_000)
-  const rows = await AIUsageModel.aggregate([
-    { $match: { createdAt: { $gte: since } } },
-    {
-      $group: {
-        _id: { feature: '$feature', provider: '$provider', model: '$model' },
-        requests: { $sum: 1 },
-        failed: { $sum: { $cond: [{ $eq: ['$status', 'error'] }, 1, 0] } },
-        users: { $addToSet: '$user' },
-        inputTokens: { $sum: { $ifNull: ['$inputTokens', 0] } },
-        outputTokens: { $sum: { $ifNull: ['$outputTokens', 0] } },
-        withTokens: { $sum: { $cond: [{ $ne: ['$totalTokens', null] }, 1, 0] } },
-        estimatedCostUsd: { $sum: { $ifNull: ['$estimatedCostUsd', 0] } },
-        withCost: { $sum: { $cond: [{ $ne: ['$estimatedCostUsd', null] }, 1, 0] } },
-        avgLatencyMs: { $avg: '$latencyMs' },
-      },
-    },
-  ])
-  const config = aiConfig()
-  res.json({
-    since: since.toISOString(),
-    configured: Boolean(config),
-    provider: config?.provider ?? null,
-    model: config?.model ?? null,
-    problem: aiConfigProblem(),
-    limits: aiLimits(),
-    usage: rows.map((r) => ({
-      ...r._id,
-      requests: r.requests,
-      failed: r.failed,
-      users: r.users.length,
-      inputTokens: r.inputTokens,
-      outputTokens: r.outputTokens,
-      requestsWithTokenCounts: r.withTokens,
-      estimatedCostUsd: r.withCost ? Math.round(r.estimatedCostUsd * 1e4) / 1e4 : null,
-      requestsWithCostEstimate: r.withCost,
-      avgLatencyMs: Math.round(r.avgLatencyMs),
-    })),
-  })
 })

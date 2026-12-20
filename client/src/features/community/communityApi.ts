@@ -46,7 +46,8 @@ export const communityApi = {
   myProjects: (signal?: AbortSignal) => api<{ projects: SharedProject[] }>('/community/my-projects', { signal }),
   report: (targetType: 'post' | 'comment', targetId: string, reason: ReportReason, details: string) =>
     api<{ reported: boolean; held: boolean }>('/community/reports', { method: 'POST', body: { targetType, targetId, reason, details } }),
-  reportQueue: (status: 'open' | 'actioned' | 'dismissed', signal?: AbortSignal) => api<{ items: ReportItem[] }>(`/admin/community/reports?status=${status}`, { signal }),
+  reportQueue: (status: 'open' | 'actioned' | 'dismissed', type: 'post' | 'comment' | '' = '', signal?: AbortSignal) =>
+    api<{ items: ReportItem[] }>(`/admin/community/reports?status=${status}${type ? `&type=${type}` : ''}`, { signal }),
   moderate: (targetType: 'post' | 'comment', targetId: string, action: 'hide' | 'remove' | 'restore' | 'dismiss', note = '') =>
     api<{ status: string; reportsResolved: number }>('/admin/community/moderate', { method: 'POST', body: { targetType, targetId, action, note } }),
 }
