@@ -41,7 +41,16 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 /* ---------- The AI's part: explain and choose within the shortlist ---------- */
 
 const text = (max: number) => z.string().trim().min(1).max(max)
-const items = (maxItems: number, maxLen = 160) => z.array(text(maxLen)).max(maxItems).default([])
+/**
+ * A short list. Models sometimes give one item too many or one long phrase;
+ * that alone should not throw away a good answer, so the list is trimmed to
+ * size (and overlong items shortened) instead of rejected.
+ */
+const items = (maxItems: number, maxLen = 160) =>
+  z
+    .array(z.string().trim().min(1))
+    .default([])
+    .transform((list) => list.slice(0, maxItems).map((item) => (item.length > maxLen ? `${item.slice(0, maxLen - 1).trimEnd()}…` : item)))
 
 function aiSchema(allowed: CareerPathSlug[]) {
   const slug = z.enum(allowed as [CareerPathSlug, ...CareerPathSlug[]])
@@ -80,7 +89,8 @@ Reply with one JSON object only, in this shape:
 {"summary": string (2-4 sentences about what their answers say),
  "primary": {"career": slug, "why": string, "matchingInterests": string[], "existingSkills": string[], "skillsToDevelop": string[], "challenges": string[], "startingPoint": string},
  "alternatives": [{"career": slug, "why": string, "difference": string (how it differs from the primary), "sharedStrengths": string[]}]}
-"existingSkills" lists only skills the learner actually mentioned; use [] if none.`
+"existingSkills" lists only skills the learner actually mentioned; use [] if none.
+Keep lists short: at most 6 items each for matchingInterests, existingSkills and skillsToDevelop, at most 4 challenges, at most 5 sharedStrengths, each item a short phrase.`
 
 async function aiExplain(userId: Types.ObjectId, answers: Answers, shortlist: CareerScore[], facts: Map<string, CareerFacts>) {
   const payload = {
@@ -110,8 +120,14 @@ async function aiExplain(userId: Types.ObjectId, answers: Answers, shortlist: Ca
     json: true,
     maxOutputTokens: 1800,
   })
-  const parsed = aiSchema(shortlist.map((s) => s.career)).safeParse(extractJsonObject(result.text))
-  if (!parsed.success) return { ok: false as const, provider: result.provider, model: result.model }
+  const json = extractJsonObject(result.text)
+  const parsed = aiSchema(shortlist.map((s) => s.career)).safeParse(json)
+  if (!parsed.success) {
+    // Why the reply was rejected, without any of its content or the learner's answers.
+    const why = json === null ? 'not a JSON object' : parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.code}`).join('; ')
+    console.warn(`[ai] career-discovery reply rejected (finish: ${result.finishReason}): ${why}`)
+    return { ok: false as const, provider: result.provider, model: result.model }
+  }
   const value = parsed.data
   const alternatives = value.alternatives.filter((a, i, all) => a.career !== value.primary.career && all.findIndex((b) => b.career === a.career) === i)
   if (alternatives.length < Math.min(2, shortlist.length - 1)) return { ok: false as const, provider: result.provider, model: result.model }
