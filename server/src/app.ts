@@ -13,6 +13,7 @@ import { dashboardRouter } from './modules/dashboard/dashboard.routes.js'
 import { learningRouter } from './modules/learning/learning.routes.js'
 import { UPLOADS_DIR } from './modules/profiles/avatar.storage.js'
 import { avatarsRouter } from './modules/profiles/avatars.routes.js'
+import { quizAttemptsRouter, quizzesRouter } from './modules/quizzes/quizzes.routes.js'
 import { profileRouter } from './modules/profiles/profile.routes.js'
 import { bookmarksRouter, resourcesRouter } from './modules/resources/resources.routes.js'
 
@@ -60,6 +61,8 @@ export function createApp() {
   api.use('/bookmarks', bookmarksRouter)
   api.use('/courses', coursesRouter)
   api.use('/enrollments', enrollmentsRouter)
+  api.use('/quizzes', quizzesRouter)
+  api.use('/quiz-attempts', quizAttemptsRouter)
   api.use('/admin', adminRouter)
   // Future modules (community, notifications) mount here.
   api.use(notFoundHandler)

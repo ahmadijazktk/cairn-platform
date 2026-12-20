@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth/authContext'
 import type { User } from '@/features/auth/types'
 import type { CareerSummary, RoadmapSummary } from '@/features/careers/types'
 import type { Enrollment } from '@/features/courses/types'
+import type { QuizDashboard } from '@/features/quizzes/types'
 import type { SavedResource } from '@/features/resources/types'
 import { api, ApiError } from '@/lib/api'
 import { localToday, toIsoDate } from '@/lib/dates'
@@ -50,6 +51,8 @@ export interface DashboardData {
   courses: { count: number; recent: Enrollment[] }
   /** Saved resources, newest first (up to three). */
   saved: { count: number; recent: SavedResource[] }
+  /** Quiz results from the learner's own submitted attempts. */
+  quizzes: QuizDashboard
 }
 
 export interface NewSession {

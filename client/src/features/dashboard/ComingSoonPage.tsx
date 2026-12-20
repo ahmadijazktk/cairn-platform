@@ -19,12 +19,12 @@ interface FeatureCopy {
 const features: Record<UpcomingFeature, FeatureCopy> = {
   practice: {
     title: 'Practice',
-    summary: 'Quizzes and coding exercises to check what you’ve learned and find the gaps.',
-    plans: ['Quizzes for each roadmap stage', 'Coding exercises you can run in the browser', 'Results that show where to revise'],
+    summary: 'Coding exercises to put what you’ve learned into practice.',
+    plans: ['Coding exercises you can run in the browser', 'Exercises linked to your roadmap topics', 'Feedback that shows where to revise'],
     meanwhile: () => ({
-      label: 'Find practice platforms',
-      description: 'Hands-on exercise sites, listed in the resources directory.',
-      to: `${routes.resources}?type=Practice`,
+      label: 'Take a quiz',
+      description: 'Check your understanding of roadmap topics, with explanations for every answer.',
+      to: routes.quizzes,
     }),
   },
   projects: {

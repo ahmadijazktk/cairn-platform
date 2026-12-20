@@ -29,6 +29,10 @@ export const routes = {
   /** The learner's enrolled courses. */
   courses: '/dashboard/courses',
   saved: '/dashboard/saved',
+  quizzes: '/dashboard/quizzes',
+  quizResults: '/dashboard/quizzes/results',
+  quiz: (slug: string) => `/dashboard/quizzes/${slug}`,
+  quizAttempt: (id: string) => `/dashboard/quizzes/attempts/${id}`,
   practice: '/dashboard/practice',
   projects: '/dashboard/projects',
   communityHub: '/dashboard/community',

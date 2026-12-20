@@ -11,6 +11,7 @@ import { type DashboardData, useDashboard } from './dashboardApi'
 import { GoalsDialog } from './GoalsDialog'
 import { LearningRecord } from './LearningRecord'
 import { LearningShelf } from './LearningShelf'
+import { QuizPanel } from './QuizPanel'
 import { LogSessionDialog } from './LogSessionDialog'
 import { PageShell } from './PageShell'
 import { buildNextSteps } from './recommendations'
@@ -127,6 +128,7 @@ export function DashboardPage() {
           <WeekPanel learning={learning} onLog={() => setDialog('log')} onEditGoals={() => setDialog('goals')} />
           <CareerDirection career={path} roadmap={roadmap} />
           <LearningShelf courses={data.courses} saved={data.saved} />
+          <QuizPanel quizzes={data.quizzes} />
           <LearningRecord learning={learning} onLog={() => setDialog('log')} onChanged={reload} />
         </div>
         <aside className="min-w-0 space-y-8" aria-label="Your profile and next steps">

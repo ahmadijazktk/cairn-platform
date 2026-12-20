@@ -38,3 +38,21 @@ export const passwordResetLimiter = limiter(
 export const resetCompletionLimiter = limiter(15, 10, 'Too many attempts. Please wait 15 minutes and try again.')
 
 export const passwordChangeLimiter = limiter(15, 10, 'Too many attempts. Please wait 15 minutes and try again.')
+
+/** Quiz limits are counted per signed-in user (the routes run after requireAuth). */
+function userLimiter(windowMinutes: number, limit: number, message: string) {
+  return rateLimit({
+    windowMs: windowMinutes * 60 * 1000,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => `user:${String(req.auth?.user._id)}`,
+    handler: (_req: Request, res: Response) => {
+      res.status(429).json({ error: { code: 'RATE_LIMITED', message } })
+    },
+  })
+}
+
+export const quizStartLimiter = userLimiter(15, 60, 'Too many quizzes started. Please wait a few minutes and try again.')
+export const quizSaveLimiter = userLimiter(5, 600, 'Answers are being saved too often. Please wait a moment.')
+export const quizSubmitLimiter = userLimiter(15, 60, 'Too many submissions. Please wait a few minutes and try again.')

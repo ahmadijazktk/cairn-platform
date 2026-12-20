@@ -1,5 +1,5 @@
 /**
- * Validates the career, roadmap, resource and course content in src/content and writes it to
+ * Validates the career, roadmap, resource, course and quiz content in src/content and writes it to
  * MongoDB. The API also does this on start-up; run it directly to check content
  * after editing it, or to seed a database without starting the server.
  *
@@ -9,6 +9,7 @@
 import { connectDatabase, disconnectDatabase } from '../config/db.js'
 import { logSyncReport, syncCatalog } from '../modules/careers/catalog.sync.js'
 import { logCourseSync, syncCourses } from '../modules/courses/course.sync.js'
+import { logQuizSync, syncQuizzes } from '../modules/quizzes/quiz.sync.js'
 import { logResourceSync, syncResources } from '../modules/resources/resource.sync.js'
 
 try {
@@ -21,6 +22,9 @@ try {
   )
   logResourceSync(await syncResources())
   logCourseSync(await syncCourses())
+  const quizzes = await syncQuizzes()
+  logQuizSync(quizzes)
+  console.info(`Quizzes: ${quizzes.created} created, ${quizzes.updated} updated, ${quizzes.unchanged} unchanged.`)
   process.exitCode = report.blocked.length ? 1 : 0
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)

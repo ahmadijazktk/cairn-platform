@@ -1,6 +1,7 @@
 import {
   Bookmark,
   BookOpen,
+  ClipboardCheck,
   Code2,
   Compass,
   FolderGit2,
@@ -36,6 +37,7 @@ export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
       { label: 'Resources', to: routes.resources, icon: Library, publicPage: true },
       { label: 'My Courses', to: routes.courses, icon: BookOpen },
       { label: 'Saved', to: routes.saved, icon: Bookmark },
+      { label: 'Quizzes', to: routes.quizzes, icon: ClipboardCheck },
       { label: 'Practice', to: routes.practice, icon: Code2, soon: true },
       { label: 'Projects', to: routes.projects, icon: FolderGit2, soon: true },
     ],

@@ -12,8 +12,10 @@ import { PrimaryPathControl } from '@/features/careers/PrimaryPathControl'
 import { careerIcon, fieldTones } from '@/features/careers/taxonomy'
 import type { CareerSummary, Roadmap, RoadmapProgress } from '@/features/careers/types'
 import { PageShell } from '@/features/dashboard/PageShell'
+import { quizzesApi } from '@/features/quizzes/quizzesApi'
 import { cn } from '@/lib/cn'
 import { usePageTitle } from '@/lib/usePageTitle'
+import { useQuery } from '@/lib/useQuery'
 import { RoadmapOverview } from './RoadmapOverview'
 import { RoadmapPreferences } from './RoadmapPreferences'
 import { defaultOpenStages, hidesCompletedByDefault, topicElementId, topicState } from './roadmapView'
@@ -163,6 +165,8 @@ interface RoadmapViewProps {
 function RoadmapView({ career, roadmap, progress, state }: RoadmapViewProps) {
   // Read from the signed-in user so switching paths updates the page immediately.
   const isPrimary = useCurrentUser().profile.careerPath === career.slug
+  // Quizzes and the learner's results for this roadmap: optional extras, so a failed load just hides them.
+  const quizzes = useQuery(career.slug, (signal) => quizzesApi.roadmap(career.slug, signal)).data
   const [searchParams] = useSearchParams()
   const linkedTopic = searchParams.get('topic')
   const linkedStage = linkedTopic
@@ -328,6 +332,7 @@ function RoadmapView({ career, roadmap, progress, state }: RoadmapViewProps) {
                 open={stagesOpen.has(stage.key)}
                 hiddenCount={stage.topics.length - visible.length}
                 onToggle={() => toggleStage(stage.key)}
+                quizzes={quizzes}
               >
                 {visible.length === 0 ? (
                   <li className="py-3 text-sm text-ink-muted">Every topic in this stage is complete.</li>
@@ -348,6 +353,7 @@ function RoadmapView({ career, roadmap, progress, state }: RoadmapViewProps) {
                       onToggleOpen={() => toggleTopic(topic.key)}
                       onSetDone={(done) => void state.setTopic(topic.key, done)}
                       onJumpTo={jumpTo}
+                      quizzes={quizzes}
                     />
                   ))
                 )}
