@@ -63,12 +63,24 @@ export function createApp() {
   })
   /** For uptime checks: 200 when the API can reach the database, 503 when it cannot. Reveals nothing else. */
   api.get('/health', async (_req, res) => {
-    let database = mongoose.connection.readyState === 1
-    if (database) {
+    // A real round trip, not the connection flag: a warm serverless instance
+    // can be briefly reconnecting while queries still succeed by waiting.
+    let database = false
+    const db = mongoose.connection.db
+    if (db) {
+      let timer: NodeJS.Timeout | undefined
       try {
-        await mongoose.connection.db?.admin().ping()
+        await Promise.race([
+          db.admin().ping(),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('timeout')), 5000)
+          }),
+        ])
+        database = true
       } catch {
         database = false
+      } finally {
+        clearTimeout(timer)
       }
     }
     res.status(database ? 200 : 503).json({ status: database ? 'ok' : 'degraded', database: database ? 'up' : 'down' })
