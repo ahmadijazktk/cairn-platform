@@ -14,7 +14,7 @@ process.env.MONGODB_URI = process.env.MONGODB_AI_TEST_URI ?? 'mongodb://127.0.0.
 process.env.JWT_SECRET ??= randomBytes(48).toString('hex')
 process.env.CLIENT_URL = 'http://localhost:5173'
 process.env.COOKIE_SECURE = 'false'
-for (const key of Object.keys(process.env)) if (key.startsWith('AI_')) delete process.env[key]
+for (const key of Object.keys(process.env)) if (key.startsWith('AI_') || key.startsWith('GEMINI_')) delete process.env[key]
 
 const { createApp } = await import('../src/app.js')
 const { connectDatabase, disconnectDatabase } = await import('../src/config/db.js')
@@ -31,7 +31,7 @@ const { UserModel } = await import('../src/modules/users/user.model.js')
 
 /* ---------- A stand-in provider ---------- */
 
-type Behaviour = 'ok' | 'bad-json' | 'wrong-career' | 'rate-limited' | 'server-error' | 'slow' | 'auth'
+type Behaviour = 'ok' | 'bad-json' | 'wrong-career' | 'rate-limited' | 'server-error' | 'slow' | 'auth' | 'overloaded-once'
 let behaviour: Behaviour = 'ok'
 const requests: Array<{ path: string; headers: IncomingMessage['headers']; body: any }> = []
 let fake: Server
@@ -76,6 +76,10 @@ async function startFake() {
     if (behaviour === 'slow') await new Promise((r) => setTimeout(r, 2600))
     if (behaviour === 'rate-limited') return send(429, { error: { message: 'Rate limit reached' } })
     if (behaviour === 'server-error') return send(500, { error: { message: 'boom' } })
+    if (behaviour === 'overloaded-once') {
+      behaviour = 'ok'
+      return send(503, { error: { code: 503, message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE' } })
+    }
     if (behaviour === 'auth') return send(401, { error: { message: 'Invalid API key' } })
     if (req.url?.endsWith('/chat/completions')) {
       if (req.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: { message: 'bad key' } })
@@ -84,7 +88,7 @@ async function startFake() {
       return send(200, { choices: [{ message: { content: text }, finish_reason: 'stop' }], usage: { prompt_tokens: 120, completion_tokens: 40, total_tokens: 160 } })
     }
     if (req.url?.includes(':generateContent')) {
-      if (req.headers['x-goog-api-key'] !== KEY) return send(403, { error: { message: 'bad key' } })
+      if (req.headers['x-goog-api-key'] !== KEY) return send(400, { error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } })
       const system = body.systemInstruction.parts[0].text
       const text = replyText(system, body.contents.map((c: { parts: Array<{ text: string }> }) => ({ content: c.parts[0]!.text })))
       return send(200, { candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 90, candidatesTokenCount: 30, totalTokenCount: 120 } })
@@ -98,7 +102,7 @@ async function startFake() {
 
 let fakeUrl = ''
 function useProvider(provider: 'openai-compatible' | 'gemini' | 'groq' | null, extra: Record<string, string> = {}) {
-  for (const key of Object.keys(process.env)) if (key.startsWith('AI_')) delete process.env[key]
+  for (const key of Object.keys(process.env)) if (key.startsWith('AI_') || key.startsWith('GEMINI_')) delete process.env[key]
   behaviour = 'ok'
   if (!provider) return
   Object.assign(process.env, { AI_PROVIDER: provider, AI_MODEL: 'test-model', AI_API_KEY: KEY, AI_BASE_URL: fakeUrl, ...extra })
@@ -429,6 +433,43 @@ describe('learning assistant', () => {
     assert.equal(usage!.inputTokens, 90)
     assert.equal(usage!.outputTokens, 30)
     assert.equal(usage!.estimatedCostUsd, (90 * 1 + 30 * 2) / 1_000_000)
+  })
+
+  test('GEMINI_API_KEY alone turns on Gemini with the default model; the key never leaves the server', async () => {
+    useProvider(null)
+    Object.assign(process.env, { GEMINI_API_KEY: KEY, AI_BASE_URL: fakeUrl })
+    const { DEFAULT_GEMINI_MODEL, aiConfig } = await import('../src/modules/ai/config.js')
+    assert.equal(aiConfig()?.provider, 'gemini')
+    assert.equal(aiConfig()?.model, DEFAULT_GEMINI_MODEL)
+    const dana = await signIn('dana@example.com')
+    const status = await call('GET', '/ai/status', { cookie: dana })
+    assert.equal(status.body.available, true)
+    const own = await call('POST', '/assistant/conversations', { cookie: dana, body: {} })
+    const res = await call('POST', `/assistant/conversations/${own.body.conversation.id}/messages`, { cookie: dana, body: { content: 'What is a closure?' } })
+    assert.equal(res.status, 200)
+    const sent = requests.at(-1)!
+    assert.ok(sent.path.includes(`/models/${DEFAULT_GEMINI_MODEL}:generateContent`))
+    assert.equal(sent.headers['x-goog-api-key'], KEY)
+    assert.ok(!JSON.stringify(sent.body).includes(KEY), 'key only in the header')
+    behaviour = 'overloaded-once'
+    const before = requests.length
+    const retried = await call('POST', `/assistant/conversations/${own.body.conversation.id}/messages`, { cookie: dana, body: { content: 'And with let?' } })
+    assert.equal(retried.status, 200, 'a single 503 overload is retried once')
+    assert.equal(requests.length - before, 2)
+    behaviour = 'rate-limited'
+    const beforeQuota = requests.length
+    const busy = await call('POST', `/assistant/conversations/${own.body.conversation.id}/messages`, { cookie: dana, body: { content: 'Again please' } })
+    assert.equal(busy.status, 503)
+    assert.match(busy.body.error.message, /busy/)
+    assert.equal(requests.length - beforeQuota, 1, 'quota errors (429) are never retried')
+    behaviour = 'ok'
+    process.env.GEMINI_API_KEY = 'AIza-wrong-key'
+    const badKey = await call('POST', `/assistant/conversations/${own.body.conversation.id}/messages`, { cookie: dana, body: { content: 'Still there?' } })
+    assert.equal(badKey.status, 503)
+    assert.match(badKey.body.error.message, /credentials/, 'a rejected key is reported as a settings problem, not a bad question')
+    assert.ok(!badKey.raw.includes('AIza-wrong-key'))
+    for (const r of [status, res, busy]) assert.ok(!r.raw.includes(KEY))
+    delete process.env.GEMINI_API_KEY
   })
 
   test('conversations are private to their owner', async () => {

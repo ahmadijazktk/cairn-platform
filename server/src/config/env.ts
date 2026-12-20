@@ -5,6 +5,13 @@ import { z } from 'zod'
 // Variables already set in the real environment take precedence.
 if (existsSync('.env')) process.loadEnvFile('.env')
 
+// Automated tests must never reach a real AI provider or spend its quota:
+// drop any AI credentials picked up from .env. Tests that need a provider
+// point these at a local stand-in themselves.
+if (process.env.NODE_ENV === 'test') {
+  for (const key of Object.keys(process.env)) if (/^(AI_|GEMINI_|GOOGLE_API_KEY$)/.test(key)) delete process.env[key]
+}
+
 const booleanString = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true')

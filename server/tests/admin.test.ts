@@ -243,7 +243,7 @@ describe('statistics', () => {
   test('the AI view reports an unconfigured provider without any key', async () => {
     const r = await call('GET', '/admin/ai/usage', admin.cookie)
     assert.equal(r.body.configured, false)
-    assert.equal(r.body.problem, 'AI_PROVIDER is not set.')
+    assert.match(r.body.problem, /GEMINI_API_KEY/)
     assert.ok(!('apiKey' in r.body) && !r.raw.toLowerCase().includes('api_key='))
   })
 })

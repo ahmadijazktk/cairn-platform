@@ -12,12 +12,12 @@ if (existsSync('.env')) process.loadEnvFile('.env')
 const config = aiConfig()
 if (!config) {
   console.log(`AI is not configured: ${aiConfigProblem()}`)
-  console.log('Set AI_PROVIDER, AI_MODEL and AI_API_KEY (see .env.example).')
+  console.log('For Google Gemini, add GEMINI_API_KEY to server/.env (see .env.example). Other providers: AI_PROVIDER, AI_MODEL, AI_API_KEY.')
   process.exit(1)
 }
 
 console.log(`Provider: ${config.label} (${config.provider}), model: ${config.model}`)
-console.log(`Endpoint: ${config.baseUrl}`)
+console.log(`Endpoint: ${config.baseUrl ?? 'Google default (official SDK)'}`)
 const controller = new AbortController()
 const timer = setTimeout(() => controller.abort(), config.timeoutMs)
 const started = Date.now()

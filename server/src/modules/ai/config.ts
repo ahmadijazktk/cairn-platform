@@ -16,6 +16,9 @@ const schema = z.object({
   AI_PROVIDER: z.preprocess((v) => (v === '' ? undefined : v), z.enum(aiProviders).optional()),
   AI_MODEL: z.string().trim().optional(),
   AI_API_KEY: z.string().trim().optional(),
+  /** Google Gemini's key and model. GEMINI_API_KEY alone is enough to turn Gemini on. */
+  GEMINI_API_KEY: z.string().trim().optional(),
+  GEMINI_MODEL: z.string().trim().optional(),
   /** Required for openai-compatible; optional override for the others (proxies, tests). */
   AI_BASE_URL: z.preprocess((v) => (v === '' ? undefined : v), z.url().optional()),
   AI_TIMEOUT_MS: optionalNumber(z.number().int().min(2000).max(120_000), 25_000),
@@ -29,8 +32,19 @@ const schema = z.object({
   AI_PRICE_OUTPUT_PER_MTOK: optionalPrice,
 })
 
+/**
+ * Used when GEMINI_MODEL is not set. Checked against Google's model and
+ * pricing pages on 2026-12-21: listed as Stable, with a free tier ("Free of
+ * charge"). Chosen over gemini-3.8-flash after real requests that day: 3.8
+ * Flash spent its time "thinking" (10-26 s, often past the timeout) and
+ * returned "high demand" 503s, while 3.5 Flash-Lite answered in 1.5-3.5 s.
+ * Free-tier quotas are set per Google project (AI Studio rate-limit page).
+ */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
+
+/** null: the official SDK chooses Google's endpoint. */
 const defaultBaseUrls: Record<AIProviderName, string | null> = {
-  gemini: 'https://generativelanguage.googleapis.com/v1beta',
+  gemini: null,
   openai: 'https://api.openai.com/v1',
   groq: 'https://api.groq.com/openai/v1',
   'openai-compatible': null,
@@ -48,7 +62,8 @@ export interface AIConfig {
   label: string
   model: string
   apiKey: string
-  baseUrl: string
+  /** null only for Gemini, where the SDK uses Google's own endpoint. */
+  baseUrl: string | null
   timeoutMs: number
   maxOutputTokens: number
   prices: { input: number; output: number } | null
@@ -67,21 +82,25 @@ function read() {
     return { config: null, problem: `AI settings are invalid: ${parsed.error.issues.map((i) => i.path.join('.')).join(', ')}.`, raw: null }
   }
   const raw = parsed.data
-  if (!raw.AI_PROVIDER) return { config: null, problem: 'AI_PROVIDER is not set.', raw }
-  if (!raw.AI_MODEL) return { config: null, problem: 'AI_MODEL is not set.', raw }
-  if (!raw.AI_API_KEY) return { config: null, problem: 'AI_API_KEY is not set.', raw }
-  const baseUrl = raw.AI_BASE_URL ?? defaultBaseUrls[raw.AI_PROVIDER]
-  if (!baseUrl) return { config: null, problem: 'AI_BASE_URL is required for an openai-compatible provider.', raw }
+  const provider = raw.AI_PROVIDER ?? (raw.GEMINI_API_KEY ? 'gemini' : undefined)
+  if (!provider) return { config: null, problem: 'No AI provider is set up: add GEMINI_API_KEY to the server environment (server/.env locally).', raw }
+  const isGemini = provider === 'gemini'
+  const model = isGemini ? (raw.GEMINI_MODEL || raw.AI_MODEL || DEFAULT_GEMINI_MODEL) : raw.AI_MODEL
+  const apiKey = isGemini ? raw.GEMINI_API_KEY || raw.AI_API_KEY : raw.AI_API_KEY
+  if (!model) return { config: null, problem: 'AI_MODEL is not set.', raw }
+  if (!apiKey) return { config: null, problem: isGemini ? 'GEMINI_API_KEY is not set (server/.env locally, or the host’s environment variables).' : 'AI_API_KEY is not set.', raw }
+  const baseUrl = raw.AI_BASE_URL ?? defaultBaseUrls[provider]
+  if (!baseUrl && !isGemini) return { config: null, problem: 'AI_BASE_URL is required for an openai-compatible provider.', raw }
   const prices =
     raw.AI_PRICE_INPUT_PER_MTOK !== undefined && raw.AI_PRICE_OUTPUT_PER_MTOK !== undefined
       ? { input: raw.AI_PRICE_INPUT_PER_MTOK, output: raw.AI_PRICE_OUTPUT_PER_MTOK }
       : null
   const config: AIConfig = {
-    provider: raw.AI_PROVIDER,
-    label: providerLabels[raw.AI_PROVIDER],
-    model: raw.AI_MODEL,
-    apiKey: raw.AI_API_KEY,
-    baseUrl: baseUrl.replace(/\/$/, ''),
+    provider,
+    label: providerLabels[provider],
+    model,
+    apiKey,
+    baseUrl: baseUrl ? baseUrl.replace(/\/$/, '') : null,
     timeoutMs: raw.AI_TIMEOUT_MS,
     maxOutputTokens: raw.AI_MAX_OUTPUT_TOKENS,
     prices,

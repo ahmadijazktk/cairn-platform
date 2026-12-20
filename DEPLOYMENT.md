@@ -11,7 +11,7 @@ The API can also run as an ordinary long-lived Node process (`npm start` in `ser
 | Accounts, sessions, roles (learner, moderator, admin), admin dashboard, content management, moderation, audit log, platform settings, account deletion | Implemented and covered by `server/tests` and a browser end-to-end run |
 | Career paths, roadmaps, resources, courses, quizzes, projects, portfolio, community, notifications | Implemented and tested (earlier phases) |
 | Password-reset and reminder **email** | Needs an SMTP provider (`SMTP_*`). Without it no email is sent; the admin overview shows 0 emailed. |
-| **AI** learning assistant and AI explanations in career discovery | Needs an AI provider account and key (`AI_*`). Without them the assistant says it is unavailable, and career discovery uses its rule-based results. Check the setup with `npm run ai:check`. |
+| **AI** learning assistant and AI explanations in career discovery | Needs a Google Gemini API key in `GEMINI_API_KEY` (or another provider through `AI_*`). Without it the assistant says it is unavailable, and career discovery uses its rule-based results. Check the setup with `npm run ai:check`. |
 | Reminders for learners who are offline | Needs either `REMINDER_SWEEP_MINUTES` on a long-running server, or a scheduler calling `GET /api/jobs/reminders` with `CRON_SECRET` on serverless hosting |
 | AI cost estimates | Needs `AI_PRICE_*` and a provider that reports token counts. Estimates only, not an invoice. |
 | Database backups | Not done by CAIRN. Set them up in your database host (section 7). |
@@ -29,9 +29,18 @@ Required in production:
 - `CLIENT_URL`: the site's public URL, e.g. `https://your-app.vercel.app`. Used for CORS, the trusted-origin check and links in emails.
 - `TRUST_PROXY`: `1` behind one proxy (Vercel, Render, Railway, Nginx), so rate limits see the real client IP.
 
-Optional: `SMTP_*` and `EMAIL_FROM`, `AI_*`, `CRON_SECRET`, `REMINDER_SWEEP_MINUTES`, `SESSION_TTL_DAYS`, `COOKIE_*`.
+Optional: `GEMINI_API_KEY` and `GEMINI_MODEL` (AI, see below), `SMTP_*` and `EMAIL_FROM`, `AI_*`, `CRON_SECRET`, `REMINDER_SWEEP_MINUTES`, `SESSION_TTL_DAYS`, `COOKIE_*`.
 
 The client needs no variables when the API is on the same origin (`client/.env.example`). Nothing secret may ever go in a `VITE_*` variable: those are built into public JavaScript.
+
+**Turning on AI (Google Gemini):**
+
+1. Create a key at https://aistudio.google.com/apikey.
+2. Locally, add `GEMINI_API_KEY=...` to `server/.env`, then run `npm run ai:check` in `server/`. It sends one tiny request and prints the reply without the key.
+3. For the live site, add `GEMINI_API_KEY` to the Vercel project (Settings → Environment Variables → Production; mark it Sensitive), then redeploy. A local `.env` never reaches Vercel.
+4. Optional: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, fast and free-tier; `gemini-3.8-flash` is free-tier too but much slower).
+
+Free-tier quotas are per Google project. If billing is enabled on that project, usage beyond the free tier is charged by Google.
 
 AI keys and SMTP passwords live only in environment variables. The admin dashboard shows whether AI is configured, but never shows or stores keys.
 
