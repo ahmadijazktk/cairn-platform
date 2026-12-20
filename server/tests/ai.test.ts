@@ -73,14 +73,17 @@ async function startFake() {
       res.writeHead(status, { 'content-type': 'application/json' })
       res.end(JSON.stringify(json))
     }
-    if (behaviour === 'slow') await new Promise((r) => setTimeout(r, 2600))
-    if (behaviour === 'rate-limited') return send(429, { error: { message: 'Rate limit reached' } })
-    if (behaviour === 'server-error') return send(500, { error: { message: 'boom' } })
-    if (behaviour === 'overloaded-once') {
+    // Decided on arrival: a slow request from an earlier test that wakes up
+    // later must not act on (or consume) a later test's behaviour.
+    const mode = behaviour
+    if (mode === 'slow') await new Promise((r) => setTimeout(r, 2600))
+    if (mode === 'rate-limited') return send(429, { error: { message: 'Rate limit reached' } })
+    if (mode === 'server-error') return send(500, { error: { message: 'boom' } })
+    if (mode === 'overloaded-once') {
       behaviour = 'ok'
       return send(503, { error: { code: 503, message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE' } })
     }
-    if (behaviour === 'auth') return send(401, { error: { message: 'Invalid API key' } })
+    if (mode === 'auth') return send(401, { error: { message: 'Invalid API key' } })
     if (req.url?.endsWith('/chat/completions')) {
       if (req.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: { message: 'bad key' } })
       const system = body.messages[0].content
