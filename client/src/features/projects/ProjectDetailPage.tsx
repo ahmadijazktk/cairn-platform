@@ -7,6 +7,7 @@ import { Breadcrumbs } from '@/components/ui/Feedback'
 import { FormAlert } from '@/components/ui/Form'
 import { Container, ProgressBar } from '@/components/ui/Layout'
 import { routes } from '@/config/site'
+import { assistantLink } from '@/features/assistant/assistantApi'
 import { useAuth } from '@/features/auth/authContext'
 import type { RedirectState } from '@/features/auth/RouteGuards'
 import { useCareers } from '@/features/careers/careersApi'
@@ -183,7 +184,12 @@ function WorkspacePanel({ project, mine, busy, run, onRemove, onAbandon }: Works
           </Button>
         )}
       </div>
-      <Link to={routes.projects} className="mt-4 inline-block text-sm text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">
+      {(mine.status === 'in-progress' || mine.status === 'paused') && (
+        <ButtonLink to={assistantLink({ mode: 'project', project: project.slug })} variant="ghost" size="sm" className="mt-3 -ml-3">
+          Get guidance from the assistant
+        </ButtonLink>
+      )}
+      <Link to={routes.projects} className="mt-4 block text-sm text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">
         All your projects
       </Link>
     </>

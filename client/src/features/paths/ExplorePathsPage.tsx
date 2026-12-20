@@ -119,6 +119,13 @@ export function ExplorePathsPage() {
           onChange={(value) => set('q', value)}
           className="mt-9 w-full max-w-[34rem]"
         />
+        <p className="mt-4 text-sm text-ink-muted">
+          Not sure where to start?{' '}
+          <Link to={routes.assessment} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+            Take the career discovery assessment
+          </Link>{' '}
+          for paths that fit your interests and skills.
+        </p>
       </PageHeader>
 
       <Container className="pb-20 md:pb-28">

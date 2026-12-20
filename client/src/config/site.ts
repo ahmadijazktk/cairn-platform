@@ -42,6 +42,12 @@ export const routes = {
   projects: '/dashboard/projects',
   portfolio: '/dashboard/portfolio',
   communityHub: '/dashboard/community',
+  /** Career discovery: past assessments and their results. */
+  discovery: '/dashboard/discovery',
+  discoveryAssessment: (id: string) => `/dashboard/discovery/${id}`,
+  /** The AI learning assistant, optionally opened on a conversation. */
+  assistant: '/dashboard/assistant',
+  assistantConversation: (id: string) => `/dashboard/assistant/${id}`,
   settings: '/settings',
   privacy: '/privacy',
   terms: '/terms',
@@ -98,12 +104,6 @@ export interface PlannedPage {
 }
 
 export const plannedPages: PlannedPage[] = [
-  {
-    path: routes.assessment,
-    title: 'Career discovery assessment',
-    description:
-      'The assessment that matches your interests, strengths and goals to technology careers is being built. It will arrive in a later release.',
-  },
   {
     path: routes.community,
     title: 'Community',

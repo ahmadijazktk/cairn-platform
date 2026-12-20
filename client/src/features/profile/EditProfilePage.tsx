@@ -224,6 +224,10 @@ export function EditProfilePage() {
                       Not sure? Compare all 13 in{' '}
                       <Link to={routes.paths} className="font-medium text-ink underline underline-offset-4">
                         Explore career paths
+                      </Link>{' '}
+                      or take the{' '}
+                      <Link to={routes.discovery} className="font-medium text-ink underline underline-offset-4">
+                        career discovery assessment
                       </Link>
                       .
                     </>

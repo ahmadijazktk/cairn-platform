@@ -328,6 +328,12 @@ export function ProfilePage() {
                 Explore career paths
                 <ArrowRight aria-hidden className="size-3.5" />
               </Link>
+              <Link
+                to={routes.discovery}
+                className="mt-2 flex items-center gap-1.5 rounded-sm text-sm text-ink-muted hover:text-ink hover:underline"
+              >
+                Not sure? Take the career discovery assessment
+              </Link>
             </Panel>
           )}
 

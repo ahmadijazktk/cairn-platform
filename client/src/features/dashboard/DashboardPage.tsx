@@ -17,6 +17,7 @@ import { LogSessionDialog } from './LogSessionDialog'
 import { PageShell } from './PageShell'
 import { buildNextSteps } from './recommendations'
 import { NextSteps, ProfileSummary } from './SidePanels'
+import { GuidancePanel } from './GuidancePanel'
 import { WeekPanel } from './WeekPanel'
 
 type OpenDialog = 'log' | 'goals' | null
@@ -135,6 +136,7 @@ export function DashboardPage() {
         </div>
         <aside className="min-w-0 space-y-8" aria-label="Your profile and next steps">
           <ProfileSummary user={user} careerTitle={path?.title ?? null} />
+          <GuidancePanel discovery={data.discovery} roadmap={roadmap} />
           <NextSteps steps={steps} onDialog={setDialog} />
         </aside>
       </div>

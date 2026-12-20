@@ -18,6 +18,8 @@ import { courseNotFound, serializeCourseDetail } from '../courses/courses.servic
 import { EnrollmentModel } from '../courses/enrollment.model.js'
 import { BookmarkModel } from '../resources/bookmark.model.js'
 import { checkLink } from '../resources/linkCheck.js'
+import { AIUsageModel } from '../ai/aiUsage.model.js'
+import { aiConfig, aiConfigProblem, aiLimits } from '../ai/config.js'
 import { type ResourceRecord, publicationStatuses, ResourceModel } from '../resources/resource.model.js'
 import { uncheckedVerification } from '../resources/resource.sync.js'
 import {
@@ -343,4 +345,50 @@ adminRouter.put('/projects/:slug/status', async (req: Request, res: Response) =>
   const project = await ProjectModel.findOneAndUpdate({ slug: slug.data }, { $set: { status, managedBy: 'admin' } }, { new: true }).lean<ProjectRecord>()
   if (!project) throw projectNotFound()
   res.json({ project: { ...serializeProjectSummary(project), managedBy: project.managedBy } })
+})
+
+/**
+ * AI usage over the last 30 days, by feature, provider and model. Token and
+ * cost totals only include requests where the provider reported them.
+ */
+adminRouter.get('/ai/usage', async (_req: Request, res: Response) => {
+  const since = new Date(Date.now() - 30 * 86_400_000)
+  const rows = await AIUsageModel.aggregate([
+    { $match: { createdAt: { $gte: since } } },
+    {
+      $group: {
+        _id: { feature: '$feature', provider: '$provider', model: '$model' },
+        requests: { $sum: 1 },
+        failed: { $sum: { $cond: [{ $eq: ['$status', 'error'] }, 1, 0] } },
+        users: { $addToSet: '$user' },
+        inputTokens: { $sum: { $ifNull: ['$inputTokens', 0] } },
+        outputTokens: { $sum: { $ifNull: ['$outputTokens', 0] } },
+        withTokens: { $sum: { $cond: [{ $ne: ['$totalTokens', null] }, 1, 0] } },
+        estimatedCostUsd: { $sum: { $ifNull: ['$estimatedCostUsd', 0] } },
+        withCost: { $sum: { $cond: [{ $ne: ['$estimatedCostUsd', null] }, 1, 0] } },
+        avgLatencyMs: { $avg: '$latencyMs' },
+      },
+    },
+  ])
+  const config = aiConfig()
+  res.json({
+    since: since.toISOString(),
+    configured: Boolean(config),
+    provider: config?.provider ?? null,
+    model: config?.model ?? null,
+    problem: aiConfigProblem(),
+    limits: aiLimits(),
+    usage: rows.map((r) => ({
+      ...r._id,
+      requests: r.requests,
+      failed: r.failed,
+      users: r.users.length,
+      inputTokens: r.inputTokens,
+      outputTokens: r.outputTokens,
+      requestsWithTokenCounts: r.withTokens,
+      estimatedCostUsd: r.withCost ? Math.round(r.estimatedCostUsd * 1e4) / 1e4 : null,
+      requestsWithCostEstimate: r.withCost,
+      avgLatencyMs: Math.round(r.avgLatencyMs),
+    })),
+  })
 })

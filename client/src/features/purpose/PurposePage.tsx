@@ -39,7 +39,7 @@ const stages: Stage[] = [
       'Before anyone can learn well, they need a direction worth learning towards. Discover helps you understand the options honestly and see which ones suit the way you think.',
     items: [
       { label: 'Career path guides and roadmaps', status: 'Available now', to: routes.paths },
-      { label: 'Career discovery assessment', status: 'In progress', to: routes.assessment },
+      { label: 'Career discovery assessment', status: 'Available now', to: routes.assessment },
     ],
   },
   {

@@ -59,3 +59,8 @@ export const quizSubmitLimiter = userLimiter(15, 60, 'Too many submissions. Plea
 
 export const imageUploadLimiter = userLimiter(15, 30, 'Too many uploads. Please wait a few minutes and try again.')
 export const projectWriteLimiter = userLimiter(15, 600, 'Too many changes in a short time. Please wait a moment.')
+
+/** AI calls cost money: short bursts are capped here; daily totals are enforced by the AI usage service. */
+export const aiMessageLimiter = userLimiter(1, 8, 'You’re sending messages very quickly. Please wait a moment.')
+export const aiAssessmentLimiter = userLimiter(15, 10, 'Too many assessments submitted. Please wait a few minutes and try again.')
+export const aiWriteLimiter = userLimiter(15, 300, 'Too many changes. Please wait a moment.')

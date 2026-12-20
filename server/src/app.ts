@@ -7,6 +7,8 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { requireTrustedOrigin } from './middleware/security.js'
 import { authRouter } from './modules/auth/auth.routes.js'
 import { adminRouter } from './modules/admin/admin.routes.js'
+import { aiRouter, assistantRouter } from './modules/assistant/assistant.routes.js'
+import { discoveryRouter } from './modules/discovery/discovery.routes.js'
 import { careersRouter, progressRouter, roadmapsRouter } from './modules/careers/careers.routes.js'
 import { coursesRouter, enrollmentsRouter } from './modules/courses/courses.routes.js'
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js'
@@ -71,6 +73,9 @@ export function createApp() {
   api.use('/project-images', projectImagesRouter)
   api.use('/portfolio', portfolioRouter)
   api.use('/portfolios', publicPortfoliosRouter)
+  api.use('/discovery', discoveryRouter)
+  api.use('/assistant', assistantRouter)
+  api.use('/ai', aiRouter)
   api.use('/admin', adminRouter)
   // Future modules (community, notifications) mount here.
   api.use(notFoundHandler)

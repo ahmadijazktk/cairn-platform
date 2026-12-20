@@ -10,7 +10,8 @@
     "verify:links": "tsx src/scripts/verify-links.ts",
     "make-admin": "tsx src/scripts/make-admin.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "ai:check": "tsx src/scripts/aiCheck.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

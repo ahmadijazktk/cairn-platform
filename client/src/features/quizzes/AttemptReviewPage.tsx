@@ -5,6 +5,7 @@ import { ButtonLink } from '@/components/ui/Button'
 import { ChipGroup } from '@/components/ui/Chips'
 import { Breadcrumbs } from '@/components/ui/Feedback'
 import { routes } from '@/config/site'
+import { assistantLink } from '@/features/assistant/assistantApi'
 import { LoadError } from '@/features/careers/LoadError'
 import { PageShell } from '@/features/dashboard/PageShell'
 import { ResourceRow } from '@/features/resources/ResourceRow'
@@ -139,6 +140,11 @@ function Results({ review }: { review: AttemptReview }) {
           <ButtonLink to={routes.quizResults} variant="secondary">
             All your results
           </ButtonLink>
+          {missedCount > 0 && (
+            <ButtonLink to={assistantLink({ mode: 'revision', quizAttempt: attempt.id, prompt: 'Help me understand the questions I got wrong in this quiz.' })} variant="ghost">
+              Ask the assistant about my mistakes
+            </ButtonLink>
+          )}
         </div>
       </section>
 

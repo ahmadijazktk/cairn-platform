@@ -60,6 +60,10 @@ function ChooseRoadmap() {
           <Link to={routes.paths} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
             Compare careers in detail first
           </Link>
+          <span className="text-ink-muted"> or </span>
+          <Link to={routes.discovery} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+            take the career discovery assessment
+          </Link>
         </p>
       </header>
 

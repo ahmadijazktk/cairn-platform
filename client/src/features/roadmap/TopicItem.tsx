@@ -1,5 +1,7 @@
-import { Check, ChevronDown, Clock } from 'lucide-react'
+import { Check, ChevronDown, Clock, MessageSquareText } from 'lucide-react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
+import { assistantLink } from '@/features/assistant/assistantApi'
 import type { RoadmapTopic } from '@/features/careers/types'
 import { TopicProjects } from '@/features/projects/RoadmapProjects'
 import type { RoadmapProjects } from '@/features/projects/types'
@@ -147,6 +149,13 @@ export function TopicItem({ career, topic, state, pending, open, prerequisites, 
                 >
                   {done ? 'Mark as not complete' : 'Mark as complete'}
                 </Button>
+                <Link
+                  to={assistantLink({ mode: 'explain', career, topic: topic.key })}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-muted hover:bg-ink/5 hover:text-ink"
+                >
+                  <MessageSquareText aria-hidden className="size-4" />
+                  Ask the assistant
+                </Link>
                 <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-ink-muted">
                   <Clock aria-hidden className="size-3.5" strokeWidth={2} />
                   About {formatHours(topic.hours)} of focused study

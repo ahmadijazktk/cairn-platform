@@ -109,7 +109,7 @@ export function SignUpPage() {
           name="careerPath"
           value={form.careerPath}
           error={fieldErrors.careerPath}
-          hint="Not sure yet? Leave it. You can choose one any time from your profile."
+          hint="Not sure yet? Leave it. After signing up, the career discovery assessment can suggest paths that fit you."
           onChange={(event) => update('careerPath', event.target.value)}
         />
 
