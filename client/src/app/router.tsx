@@ -1,0 +1,99 @@
+import { createBrowserRouter, Navigate } from 'react-router'
+import { plannedPages, routes } from '@/config/site'
+import { AuthPending, GuestOnly, RequireAuth } from '@/features/auth/RouteGuards'
+import { LandingPage } from '@/features/landing/LandingPage'
+import { NotFoundPage, PlannedPage } from '@/pages/StatusPage'
+import { AppRoot } from './AppRoot'
+import { RootLayout } from './RootLayout'
+
+/*
+ * Everything but the landing page loads on demand, so the first visit stays light
+ * and the career and resource data only arrive with the pages that use them.
+ */
+const page = {
+  paths: () => import('@/features/paths/ExplorePathsPage').then((m) => ({ Component: m.ExplorePathsPage })),
+  pathDetail: () => import('@/features/paths/PathDetailPage').then((m) => ({ Component: m.PathDetailPage })),
+  resources: () => import('@/features/resources/ResourcesPage').then((m) => ({ Component: m.ResourcesPage })),
+  courses: () => import('@/features/courses/CoursesPage').then((m) => ({ Component: m.CoursesPage })),
+  course: () => import('@/features/courses/CourseDetailPage').then((m) => ({ Component: m.CourseDetailPage })),
+  myCourses: () => import('@/features/courses/MyCoursesPage').then((m) => ({ Component: m.MyCoursesPage })),
+  saved: () => import('@/features/resources/SavedPage').then((m) => ({ Component: m.SavedPage })),
+  purpose: () => import('@/features/purpose/PurposePage').then((m) => ({ Component: m.PurposePage })),
+  signIn: () => import('@/features/auth/SignInPage').then((m) => ({ Component: m.SignInPage })),
+  signUp: () => import('@/features/auth/SignUpPage').then((m) => ({ Component: m.SignUpPage })),
+  forgotPassword: () => import('@/features/auth/ForgotPasswordPage').then((m) => ({ Component: m.ForgotPasswordPage })),
+  resetPassword: () => import('@/features/auth/ResetPasswordPage').then((m) => ({ Component: m.ResetPasswordPage })),
+  appLayout: () => import('@/features/dashboard/AppLayout').then((m) => ({ Component: m.AppLayout })),
+  dashboard: () => import('@/features/dashboard/DashboardPage').then((m) => ({ Component: m.DashboardPage })),
+  profile: () => import('@/features/profile/ProfilePage').then((m) => ({ Component: m.ProfilePage })),
+  editProfile: () => import('@/features/profile/EditProfilePage').then((m) => ({ Component: m.EditProfilePage })),
+  roadmap: () => import('@/features/roadmap/RoadmapPage').then((m) => ({ Component: m.RoadmapPage })),
+  settings: () => import('@/features/settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })),
+}
+
+const comingSoon = (feature: 'practice' | 'projects' | 'community') => () =>
+  import('@/features/dashboard/ComingSoonPage').then((m) => ({ Component: () => <m.ComingSoonPage feature={feature} /> }))
+
+export const router = createBrowserRouter([
+  {
+    element: <AppRoot />,
+    HydrateFallback: AuthPending,
+    children: [
+      {
+        element: <RootLayout />,
+        children: [
+          // Public pages: open to everyone, signed in or not.
+          { index: true, element: <LandingPage /> },
+          { path: routes.paths, lazy: page.paths },
+          { path: 'paths/:slug', lazy: page.pathDetail },
+          { path: routes.resources, lazy: page.resources },
+          { path: routes.coursesCatalog, lazy: page.courses },
+          { path: 'courses/:slug', lazy: page.course },
+          { path: routes.purpose, lazy: page.purpose },
+          // A reset link must work whether or not someone is signed in on this browser.
+          { path: routes.resetPassword, lazy: page.resetPassword },
+          { path: '/get-started', element: <Navigate to={routes.signUp} replace /> },
+
+          // Guest pages: signed-in users are sent on to their dashboard.
+          {
+            element: <GuestOnly />,
+            children: [
+              { path: routes.signIn, lazy: page.signIn },
+              { path: routes.signUp, lazy: page.signUp },
+              { path: routes.forgotPassword, lazy: page.forgotPassword },
+            ],
+          },
+
+          ...plannedPages.map((planned) => ({
+            path: planned.path,
+            element: <PlannedPage title={planned.title} description={planned.description} />,
+          })),
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+
+      // The signed-in app. Guests are sent to sign in and brought back afterwards.
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            lazy: page.appLayout,
+            children: [
+              { path: routes.dashboard, lazy: page.dashboard },
+              { path: routes.roadmap, lazy: page.roadmap },
+              { path: 'dashboard/roadmap/:slug', lazy: page.roadmap },
+              { path: routes.courses, lazy: page.myCourses },
+              { path: routes.saved, lazy: page.saved },
+              { path: routes.practice, lazy: comingSoon('practice') },
+              { path: routes.projects, lazy: comingSoon('projects') },
+              { path: routes.communityHub, lazy: comingSoon('community') },
+              { path: routes.profile, lazy: page.profile },
+              { path: routes.editProfile, lazy: page.editProfile },
+              { path: routes.settings, lazy: page.settings },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+])

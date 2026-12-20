@@ -1,0 +1,70 @@
+import cookieParser from 'cookie-parser'
+import cors from 'cors'
+import express from 'express'
+import helmet from 'helmet'
+import { env } from './config/env.js'
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
+import { requireTrustedOrigin } from './middleware/security.js'
+import { authRouter } from './modules/auth/auth.routes.js'
+import { adminRouter } from './modules/admin/admin.routes.js'
+import { careersRouter, progressRouter, roadmapsRouter } from './modules/careers/careers.routes.js'
+import { coursesRouter, enrollmentsRouter } from './modules/courses/courses.routes.js'
+import { dashboardRouter } from './modules/dashboard/dashboard.routes.js'
+import { learningRouter } from './modules/learning/learning.routes.js'
+import { UPLOADS_DIR } from './modules/profiles/avatar.storage.js'
+import { profileRouter } from './modules/profiles/profile.routes.js'
+import { bookmarksRouter, resourcesRouter } from './modules/resources/resources.routes.js'
+
+export function createApp() {
+  const app = express()
+
+  app.disable('x-powered-by')
+  if (env.trustProxy > 0) app.set('trust proxy', env.trustProxy)
+
+  // Uploaded images may be shown by the frontend on a sibling subdomain.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }))
+  app.use(
+    cors({
+      origin: (origin, callback) => callback(null, !origin || env.allowedOrigins.includes(origin)),
+      credentials: true,
+    }),
+  )
+  app.use(express.json({ limit: '20kb' }))
+  app.use(cookieParser())
+
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_DIR, { index: false, dotfiles: 'deny', fallthrough: false, maxAge: '7d', immutable: true }),
+  )
+
+  const api = express.Router()
+  api.use(requireTrustedOrigin)
+  // API responses depend on the session cookie; never let a shared cache keep them.
+  api.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
+  api.get('/health', (_req, res) => {
+    res.json({ status: 'ok' })
+  })
+  api.use('/auth', authRouter)
+  api.use('/profile', profileRouter)
+  api.use('/dashboard', dashboardRouter)
+  api.use('/learning', learningRouter)
+  api.use('/careers', careersRouter)
+  api.use('/roadmaps', roadmapsRouter)
+  api.use('/progress', progressRouter)
+  api.use('/resources', resourcesRouter)
+  api.use('/bookmarks', bookmarksRouter)
+  api.use('/courses', coursesRouter)
+  api.use('/enrollments', enrollmentsRouter)
+  api.use('/admin', adminRouter)
+  // Future modules (community, notifications) mount here.
+  api.use(notFoundHandler)
+
+  app.use('/api', api)
+  app.use(notFoundHandler)
+  app.use(errorHandler)
+
+  return app
+}

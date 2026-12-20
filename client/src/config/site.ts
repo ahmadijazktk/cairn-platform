@@ -1,0 +1,110 @@
+/**
+ * Central route and navigation config. Pages that belong to later phases are
+ * listed in `plannedPages` and render an honest "in progress" page until built.
+ */
+
+export const routes = {
+  home: '/',
+  discover: '/#discover',
+  assessment: '/assessment',
+  paths: '/paths',
+  path: (slug: string) => `/paths/${slug}`,
+  resources: '/resources',
+  /** The public course catalogue; enrollment needs an account. */
+  coursesCatalog: '/courses',
+  course: (slug: string) => `/courses/${slug}`,
+  community: '/community',
+  purpose: '/purpose',
+  signIn: '/sign-in',
+  signUp: '/sign-up',
+  /** "Get Started" leads to account creation. */
+  getStarted: '/sign-up',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
+  profile: '/profile',
+  editProfile: '/profile/edit',
+  dashboard: '/dashboard',
+  roadmap: '/dashboard/roadmap',
+  roadmapFor: (slug: string) => `/dashboard/roadmap/${slug}`,
+  /** The learner's enrolled courses. */
+  courses: '/dashboard/courses',
+  saved: '/dashboard/saved',
+  practice: '/dashboard/practice',
+  projects: '/dashboard/projects',
+  communityHub: '/dashboard/community',
+  settings: '/settings',
+  privacy: '/privacy',
+  terms: '/terms',
+} as const
+
+export interface NavItem {
+  label: string
+  to: string
+}
+
+export const primaryNav: NavItem[] = [
+  { label: 'Discover', to: routes.discover },
+  { label: 'Explore Paths', to: routes.paths },
+  { label: 'Resources', to: routes.resources },
+  { label: 'Courses', to: routes.coursesCatalog },
+  { label: 'Community', to: routes.community },
+  { label: 'Our Purpose', to: routes.purpose },
+]
+
+export const footerNav: Array<{ title: string; items: NavItem[] }> = [
+  {
+    title: 'Platform',
+    items: [
+      { label: 'Discover', to: routes.discover },
+      { label: 'Explore Paths', to: routes.paths },
+      { label: 'Resources', to: routes.resources },
+      { label: 'Courses', to: routes.coursesCatalog },
+      { label: 'Community', to: routes.community },
+    ],
+  },
+  {
+    title: 'CAIRN',
+    items: [
+      { label: 'Our Purpose', to: routes.purpose },
+      { label: 'Get Started', to: routes.getStarted },
+      { label: 'Sign In', to: routes.signIn },
+    ],
+  },
+  {
+    title: 'Legal',
+    items: [
+      { label: 'Privacy', to: routes.privacy },
+      { label: 'Terms', to: routes.terms },
+    ],
+  },
+]
+
+export interface PlannedPage {
+  path: string
+  title: string
+  description: string
+}
+
+export const plannedPages: PlannedPage[] = [
+  {
+    path: routes.assessment,
+    title: 'Career discovery assessment',
+    description:
+      'The assessment that matches your interests, strengths and goals to technology careers is being built. It will arrive in a later release.',
+  },
+  {
+    path: routes.community,
+    title: 'Community',
+    description: 'Career spaces, discussions and project sharing are planned for a later release.',
+  },
+  {
+    path: routes.privacy,
+    title: 'Privacy',
+    description: 'Our privacy policy is being written and will be published here before CAIRN launches publicly.',
+  },
+  {
+    path: routes.terms,
+    title: 'Terms',
+    description: 'Our terms of use are being written and will be published here before CAIRN launches publicly.',
+  },
+]

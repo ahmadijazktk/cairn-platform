@@ -1,0 +1,54 @@
+import {
+  Bookmark,
+  BookOpen,
+  Code2,
+  Compass,
+  FolderGit2,
+  LayoutDashboard,
+  Library,
+  type LucideIcon,
+  Map as MapIcon,
+  Settings,
+  UserRound,
+  Users,
+} from 'lucide-react'
+import { routes } from '@/config/site'
+
+export interface AppNavItem {
+  label: string
+  to: string
+  icon: LucideIcon
+  /** Not built yet: the link opens an honest coming-soon page inside the app. */
+  soon?: boolean
+  /** A public page that opens outside the app shell. */
+  publicPage?: boolean
+  /** Only active on an exact URL match. */
+  end?: boolean
+}
+
+export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
+  {
+    title: 'Learn',
+    items: [
+      { label: 'Overview', to: routes.dashboard, icon: LayoutDashboard, end: true },
+      { label: 'Discover Careers', to: routes.paths, icon: Compass, publicPage: true },
+      { label: 'My Roadmap', to: routes.roadmap, icon: MapIcon },
+      { label: 'Resources', to: routes.resources, icon: Library, publicPage: true },
+      { label: 'My Courses', to: routes.courses, icon: BookOpen },
+      { label: 'Saved', to: routes.saved, icon: Bookmark },
+      { label: 'Practice', to: routes.practice, icon: Code2, soon: true },
+      { label: 'Projects', to: routes.projects, icon: FolderGit2, soon: true },
+    ],
+  },
+  {
+    title: 'Connect',
+    items: [{ label: 'Community', to: routes.communityHub, icon: Users, soon: true }],
+  },
+  {
+    title: 'Account',
+    items: [
+      { label: 'My Profile', to: routes.profile, icon: UserRound },
+      { label: 'Settings', to: routes.settings, icon: Settings },
+    ],
+  },
+]

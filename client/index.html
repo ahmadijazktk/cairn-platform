@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CAIRN — Find your way forward</title>
+    <meta
+      name="description"
+      content="CAIRN helps you discover a career in technology, learn it through a clear roadmap and curated resources, and keep going alongside people on the same path."
+    />
+    <meta name="theme-color" content="#B4C3DE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C2943" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Apply the saved or system theme before first paint to avoid a flash.
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('cairn-theme')
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

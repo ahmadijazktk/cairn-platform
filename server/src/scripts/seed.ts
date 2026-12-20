@@ -1,0 +1,30 @@
+/**
+ * Validates the career, roadmap, resource and course content in src/content and writes it to
+ * MongoDB. The API also does this on start-up; run it directly to check content
+ * after editing it, or to seed a database without starting the server.
+ *
+ *   npm run seed            (development, from TypeScript)
+ *   npm run seed:prod       (after npm run build)
+ */
+import { connectDatabase, disconnectDatabase } from '../config/db.js'
+import { logSyncReport, syncCatalog } from '../modules/careers/catalog.sync.js'
+import { logCourseSync, syncCourses } from '../modules/courses/course.sync.js'
+import { logResourceSync, syncResources } from '../modules/resources/resource.sync.js'
+
+try {
+  await connectDatabase()
+  const report = await syncCatalog()
+  logSyncReport(report)
+  console.info(
+    `Careers: ${report.created.length} created, ${report.updated.length} updated, ` +
+      `${report.unchanged.length} unchanged, ${report.blocked.length} blocked.`,
+  )
+  logResourceSync(await syncResources())
+  logCourseSync(await syncCourses())
+  process.exitCode = report.blocked.length ? 1 : 0
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error)
+  process.exitCode = 1
+} finally {
+  await disconnectDatabase()
+}

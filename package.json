@@ -1,0 +1,7 @@
+{
+  "name": "cairn",
+  "private": true,
+  "type": "module",
+  "description": "Vercel deployment wrapper: builds client/ (static site) and server/ (API function in api/).",
+  "engines": { "node": "22.x" }
+}

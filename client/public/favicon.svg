@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <mask id="road" maskUnits="userSpaceOnUse" x="0" y="0" width="66" height="50">
+      <rect width="66" height="50" fill="#fff"/>
+      <path d="M13.8 34.6C23 27.6 33.5 23.6 45.8 22.6C34.5 25.1 24.5 29.3 13.8 34.6Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#142641"/>
+  <g transform="translate(10.6 15.5) scale(0.65)">
+    <path mask="url(#road)" fill="#FFFFFF" d="M28.2 6.4Q30.6 3.1 33 6.4L45.6 23.4C33.2 28.8 22.6 36.6 21.9 46.6L6.2 46.6Q2.4 46.6 4.4 43.3Z"/>
+    <path fill="#9b80c8" d="M46.8 26.4L61.4 43.6Q63.3 46.6 59.6 46.6L41.6 46.6Q37.6 46.6 37.9 42.6C38.6 36 41.6 30.6 45.2 26.5Q46 25.7 46.8 26.4Z"/>
+  </g>
+</svg>
