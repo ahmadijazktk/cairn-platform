@@ -24,7 +24,6 @@ const schema = z.object({
   COOKIE_SECURE: booleanString,
   COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
-  AVATAR_UPLOADS: booleanString,
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_SECURE: booleanString,
@@ -67,8 +66,6 @@ export const env = {
     sameSite: raw.COOKIE_SAMESITE,
   },
   trustProxy: raw.TRUST_PROXY,
-  /** Off on hosts without a lasting disk (such as Vercel), until images move to object storage. */
-  avatarUploads: raw.AVATAR_UPLOADS ?? true,
   smtp: raw.SMTP_HOST
     ? {
         host: raw.SMTP_HOST,

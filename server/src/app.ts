@@ -12,6 +12,7 @@ import { coursesRouter, enrollmentsRouter } from './modules/courses/courses.rout
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js'
 import { learningRouter } from './modules/learning/learning.routes.js'
 import { UPLOADS_DIR } from './modules/profiles/avatar.storage.js'
+import { avatarsRouter } from './modules/profiles/avatars.routes.js'
 import { profileRouter } from './modules/profiles/profile.routes.js'
 import { bookmarksRouter, resourcesRouter } from './modules/resources/resources.routes.js'
 
@@ -48,6 +49,7 @@ export function createApp() {
     res.json({ status: 'ok' })
   })
   api.use('/auth', authRouter)
+  api.use('/avatars', avatarsRouter)
   api.use('/profile', profileRouter)
   api.use('/dashboard', dashboardRouter)
   api.use('/learning', learningRouter)

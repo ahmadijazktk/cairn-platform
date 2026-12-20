@@ -253,11 +253,13 @@ describe('profile', () => {
     const upload = await call('PUT', '/profile/me/avatar', { cookie, body: form })
     assert.equal(upload.status, 200)
     const url: string = upload.body.user.profile.avatarUrl
-    assert.match(url, /^\/uploads\/avatars\/[a-f0-9]{24}-[a-f0-9]{16}\.png$/)
+    assert.match(url, /^\/api\/avatars\/[a-f0-9]{24}$/)
 
     const file = await fetch(`${baseUrl.replace(/\/api$/, '')}${url}`)
     assert.equal(file.status, 200)
     assert.equal(file.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(file.headers.get('content-type'), 'image/png')
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()), png)
 
     const removed = await call('DELETE', '/profile/me/avatar', { cookie })
     assert.equal(removed.body.user.profile.avatarUrl, null)

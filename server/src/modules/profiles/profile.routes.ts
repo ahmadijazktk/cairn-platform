@@ -1,5 +1,3 @@
-import { env } from '../../config/env.js'
-import { AppError } from '../../lib/errors.js'
 import { Router } from 'express'
 import multer from 'multer'
 import { requireAuth } from '../../middleware/auth.js'
@@ -17,14 +15,5 @@ export const profileRouter = Router()
 profileRouter.use(requireAuth)
 profileRouter.get('/me', profile.getMyProfile)
 profileRouter.patch('/me', profile.updateMyProfile)
-profileRouter.put(
-  '/me/avatar',
-  (_req, _res, next) => {
-    if (!env.avatarUploads)
-      throw new AppError(503, 'UPLOADS_DISABLED', 'Profile photo uploads aren’t available on this version of CAIRN yet.')
-    next()
-  },
-  avatarUpload,
-  profile.uploadMyAvatar,
-)
+profileRouter.put('/me/avatar', avatarUpload, profile.uploadMyAvatar)
 profileRouter.delete('/me/avatar', profile.removeMyAvatar)
