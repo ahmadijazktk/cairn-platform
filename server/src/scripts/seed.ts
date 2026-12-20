@@ -6,6 +6,8 @@
  *   npm run seed            (development, from TypeScript)
  *   npm run seed:prod       (after npm run build)
  */
+// Loading the app registers every model, so the index sync below covers all collections.
+import '../app.js'
 import { connectDatabase, disconnectDatabase } from '../config/db.js'
 import { logSyncReport, syncCatalog } from '../modules/careers/catalog.sync.js'
 import { logCourseSync, syncCourses } from '../modules/courses/course.sync.js'
