@@ -2,6 +2,7 @@ import { env } from './config/env.js'
 import { connectDatabase, disconnectDatabase } from './config/db.js'
 import { createApp } from './app.js'
 import { emailDeliveryEnabled } from './lib/mailer.js'
+import { sweepReminders } from './modules/notifications/reminders.js'
 import { logSyncReport, syncCatalog } from './modules/careers/catalog.sync.js'
 import { logCourseSync, syncCourses } from './modules/courses/course.sync.js'
 import { logProjectSync, syncProjects } from './modules/projects/project.sync.js'
@@ -51,7 +52,17 @@ async function main() {
     }
   })
 
+  // On a long-running server, reminders can also be swept in-process. Serverless
+  // deployments use the /api/jobs/reminders endpoint with a scheduler instead.
+  const sweep =
+    env.reminderSweepMinutes > 0
+      ? setInterval(() => {
+          sweepReminders().catch((error: unknown) => console.error('[reminders] sweep failed:', error instanceof Error ? error.message : error))
+        }, env.reminderSweepMinutes * 60_000)
+      : null
+
   const shutdown = () => {
+    if (sweep) clearInterval(sweep)
     server.close(() => {
       void disconnectDatabase().finally(() => process.exit(0))
     })

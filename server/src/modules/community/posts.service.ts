@@ -304,7 +304,7 @@ export async function acceptAnswer(viewer: UserDocument, id: string, commentId: 
     if (!comment) throw new AppError(404, 'COMMENT_NOT_FOUND', 'That reply could not be found.')
     if (comment.author.equals(viewer._id)) throw new AppError(400, 'OWN_ANSWER', 'Choose a reply from someone else.')
     accepted = comment._id
-    publishActivity({ type: 'community.answer.accepted', recipient: comment.author, actor: viewer._id, postId: post._id, commentId: comment._id })
+    await publishActivity({ type: 'community.answer.accepted', recipient: comment.author, actor: viewer._id, postId: post._id, commentId: comment._id })
   }
   await CommunityPostModel.updateOne({ _id: post._id }, { $set: { acceptedComment: accepted } })
   return getPost(viewer, id)
@@ -339,6 +339,8 @@ export async function setReaction(viewer: UserDocument, targetType: 'post' | 'co
   } else {
     change = -(await CommunityReactionModel.deleteOne(key)).deletedCount
   }
+  if (change > 0 && targetType === 'post')
+    await publishActivity({ type: 'community.post.reacted', recipient: target.author, actor: viewer._id, postId: target._id, kind })
   const updated = change
     ? await (Model as typeof CommunityPostModel).findOneAndUpdate({ _id: target._id }, { $inc: { [`reactions.${kind}`]: change } }, { returnDocument: 'after', projection: { reactions: 1 } }).lean()
     : await (Model as typeof CommunityPostModel).findById(target._id, { reactions: 1 }).lean()

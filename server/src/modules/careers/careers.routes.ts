@@ -1,6 +1,7 @@
 import { type Request, type Response, Router } from 'express'
 import { parse } from '../../lib/validate.js'
 import { getAuth, requireAuth } from '../../middleware/auth.js'
+import { trackLearning } from '../learning/tracking.service.js'
 import { serializeUser } from '../users/user.serializer.js'
 import { preferencesSchema, selectPrimarySchema, slugSchema, topicKeySchema } from './careers.schemas.js'
 import { careerNotFound, getCareerDetail, getRoadmap, listCareers } from './careers.service.js'
@@ -65,13 +66,17 @@ progressRouter.get('/:slug', async (req: Request, res: Response) => {
 progressRouter.put('/:slug/topics/:topicKey', async (req: Request, res: Response) => {
   const slug = slugParam(req.params.slug)
   const topicKey = parse(topicKeySchema, req.params.topicKey)
-  res.json({ progress: await completeTopic(getAuth(req).user, slug, topicKey) })
+  const progress = await completeTopic(getAuth(req).user, slug, topicKey)
+  await trackLearning(getAuth(req).user)
+  res.json({ progress })
 })
 
 progressRouter.delete('/:slug/topics/:topicKey', async (req: Request, res: Response) => {
   const slug = slugParam(req.params.slug)
   const topicKey = parse(topicKeySchema, req.params.topicKey)
-  res.json({ progress: await uncompleteTopic(getAuth(req).user, slug, topicKey) })
+  const progress = await uncompleteTopic(getAuth(req).user, slug, topicKey)
+  await trackLearning(getAuth(req).user)
+  res.json({ progress })
 })
 
 progressRouter.patch('/:slug/preferences', async (req: Request, res: Response) => {

@@ -71,3 +71,4 @@ export const communityCommentLimiter = userLimiter(10, 30, 'You are replying ver
 export const communityReactLimiter = userLimiter(15, 300, 'Too many reactions in a short time. Please wait a moment.')
 export const communityFollowLimiter = userLimiter(15, 100, 'Too many follow changes in a short time. Please wait a moment.')
 export const communityReportLimiter = userLimiter(60, 20, 'You have sent a lot of reports. Please wait before sending more.')
+export const partnerLimiter = userLimiter(60, 40, 'Too many partner changes in a short time. Please wait a little.')

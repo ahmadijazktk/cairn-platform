@@ -1,5 +1,8 @@
 import {
+  Bell,
   Bookmark,
+  Activity,
+  HeartHandshake,
   BriefcaseBusiness,
   BookOpen,
   ClipboardCheck,
@@ -28,6 +31,8 @@ export interface AppNavItem {
   publicPage?: boolean
   /** Only active on an exact URL match. */
   end?: boolean
+  /** Shows the unread notification count. */
+  unreadBadge?: boolean
 }
 
 export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
@@ -35,6 +40,7 @@ export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
     title: 'Learn',
     items: [
       { label: 'Overview', to: routes.dashboard, icon: LayoutDashboard, end: true },
+      { label: 'Progress', to: routes.progress, icon: Activity },
       { label: 'Discover Careers', to: routes.paths, icon: Compass, publicPage: true },
       { label: 'Career Discovery', to: routes.discovery, icon: Signpost },
       { label: 'My Roadmap', to: routes.roadmap, icon: MapIcon },
@@ -50,11 +56,15 @@ export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
   },
   {
     title: 'Connect',
-    items: [{ label: 'Community', to: routes.communityHub, icon: Users }],
+    items: [
+      { label: 'Community', to: routes.communityHub, icon: Users },
+      { label: 'Partners', to: routes.partners, icon: HeartHandshake },
+    ],
   },
   {
     title: 'Account',
     items: [
+      { label: 'Notifications', to: routes.notifications, icon: Bell, unreadBadge: true },
       { label: 'My Profile', to: routes.profile, icon: UserRound },
       { label: 'Settings', to: routes.settings, icon: Settings },
     ],

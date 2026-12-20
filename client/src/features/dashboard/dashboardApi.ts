@@ -10,11 +10,11 @@ import type { SavedResource } from '@/features/resources/types'
 import { api, ApiError } from '@/lib/api'
 import { localToday, toIsoDate } from '@/lib/dates'
 
+import type { AppNotification } from '@/features/notifications/notificationsApi'
+import type { AccountabilitySummary, Goals } from '@/features/progress/types'
+
 /** Shapes returned by the API (server/src/modules/learning/learning.service.ts). */
-export interface LearningGoals {
-  dailyMinutes: number | null
-  weeklyMinutes: number | null
-}
+export type LearningGoals = Goals
 
 export interface StudySession {
   id: string
@@ -59,6 +59,9 @@ export interface DashboardData {
   quizzes: QuizDashboard
   /** The learner's own projects and suggestions from their career path. */
   projects: ProjectDashboard
+  /** Streak, weekly goal, achievements, next reminder and partners, from completed learning. */
+  accountability: AccountabilitySummary
+  notifications: { unread: number; recent: AppNotification[] }
 }
 
 export interface NewSession {
@@ -70,8 +73,6 @@ export interface NewSession {
 export const dashboardApi = {
   load: (signal?: AbortSignal) =>
     api<DashboardData>(`/dashboard?today=${encodeURIComponent(localToday())}`, { signal }),
-  saveGoals: (goals: LearningGoals) =>
-    api<{ goals: LearningGoals }>('/learning/goals', { method: 'PUT', body: goals }),
   logSession: (session: NewSession) =>
     api<{ session: StudySession }>('/learning/sessions', { method: 'POST', body: session }),
   deleteSession: (id: string) => api<void>(`/learning/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),

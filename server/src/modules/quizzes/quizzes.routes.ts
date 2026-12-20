@@ -2,6 +2,7 @@ import { type Request, type Response, Router } from 'express'
 import { careerPathSlugs } from '../../config/catalog.js'
 import { parse } from '../../lib/validate.js'
 import { getAuth, requireAuth } from '../../middleware/auth.js'
+import { trackLearning } from '../learning/tracking.service.js'
 import { quizSaveLimiter, quizStartLimiter, quizSubmitLimiter } from '../../middleware/rateLimits.js'
 import { keySchema } from '../resources/resources.schemas.js'
 import { answersSchema, historyQuerySchema, quizQuerySchema, submitSchema } from './quizzes.schemas.js'
@@ -81,7 +82,9 @@ quizAttemptsRouter.put('/:id/answers', quizSaveLimiter, async (req: Request, res
 
 quizAttemptsRouter.post('/:id/submit', quizSubmitLimiter, async (req: Request, res: Response) => {
   const { answers } = parse(submitSchema, req.body)
-  res.json(await submitAttempt(userId(req), String(req.params.id), answers))
+  const review = await submitAttempt(userId(req), String(req.params.id), answers)
+  await trackLearning(getAuth(req).user)
+  res.json(review)
 })
 
 quizAttemptsRouter.delete('/:id', async (req: Request, res: Response) => {

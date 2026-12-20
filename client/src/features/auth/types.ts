@@ -6,6 +6,8 @@ export interface User {
   email: string
   role: 'learner' | 'admin'
   createdAt: string
+  /** IANA time zone used for streaks and reminders; null until set. */
+  timezone: string | null
   profile: Profile
 }
 

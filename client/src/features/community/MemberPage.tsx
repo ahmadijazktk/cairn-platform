@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/Form'
 import { routes } from '@/config/site'
 import { LoadError } from '@/features/careers/LoadError'
 import { PageShell } from '@/features/dashboard/PageShell'
+import { PartnerButton } from '@/features/partners/PartnerButton'
 import { ApiError } from '@/lib/api'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { useQuery } from '@/lib/useQuery'
@@ -171,10 +172,13 @@ export function MemberPage() {
                 Edit profile
               </ButtonLink>
             ) : (
-              <FollowButton
-                profile={p}
-                onChange={(following, followers) => profile.replace({ ...p, isFollowing: following, counts: { ...p.counts, followers } })}
-              />
+              <>
+                <FollowButton
+                  profile={p}
+                  onChange={(following, followers) => profile.replace({ ...p, isFollowing: following, counts: { ...p.counts, followers } })}
+                />
+                <PartnerButton memberId={p.member.id} name={p.member.name} />
+              </>
             )}
           </div>
 

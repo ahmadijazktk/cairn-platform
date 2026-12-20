@@ -23,11 +23,66 @@ const profileSchema = new Schema(
   { _id: false },
 )
 
-/** Targets the learner sets for themselves, in minutes. Null means "no goal set". */
+/** Weekly counts of completed learning, by kind. Null means "no target for this". */
+const weeklyTargetsSchema = new Schema(
+  {
+    topics: { type: Number, min: 1, max: 50, default: null },
+    lessons: { type: Number, min: 1, max: 50, default: null },
+    quizzes: { type: Number, min: 1, max: 50, default: null },
+    milestones: { type: Number, min: 1, max: 20, default: null },
+  },
+  { _id: false },
+)
+
+/**
+ * Targets the learner sets for themselves. Null means "no goal set". Minutes
+ * come from logged study sessions; the weekly targets count completed roadmap
+ * topics, lessons, quizzes and project milestones. Paused goals keep their
+ * values but are not tracked or reminded about.
+ */
 const learningGoalsSchema = new Schema(
   {
     dailyMinutes: { type: Number, min: 5, max: 600, default: null },
     weeklyMinutes: { type: Number, min: 15, max: 4200, default: null },
+    daysPerWeek: { type: Number, min: 1, max: 7, default: null },
+    weekly: { type: weeklyTargetsSchema, default: () => ({}) },
+    pausedAt: { type: Date, default: null },
+  },
+  { _id: false },
+)
+
+/** Which notifications the learner wants. In-app notifications are the default; email needs SMTP. */
+const notificationPrefsSchema = new Schema(
+  {
+    community: { type: Boolean, default: true },
+    learning: { type: Boolean, default: true },
+    achievements: { type: Boolean, default: true },
+    reminders: { type: Boolean, default: true },
+    weeklySummary: { type: Boolean, default: true },
+    partners: { type: Boolean, default: true },
+    email: { type: Boolean, default: false },
+  },
+  { _id: false },
+)
+
+/** A planned learning time, in the learner's own time zone. Off until the learner turns it on. */
+const reminderSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    /** Local clock time, "HH:MM". */
+    time: { type: String, default: '19:00', match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+    /** 0 = Monday … 6 = Sunday. */
+    days: { type: [{ type: Number, min: 0, max: 6 }], default: () => [0, 1, 2, 3, 4] },
+  },
+  { _id: false },
+)
+
+const settingsSchema = new Schema(
+  {
+    /** IANA time zone; null until the browser reports it or the learner chooses one. */
+    timezone: { type: String, default: null, maxlength: 64 },
+    notifications: { type: notificationPrefsSchema, default: () => ({}) },
+    reminder: { type: reminderSchema, default: () => ({}) },
   },
   { _id: false },
 )
@@ -60,6 +115,7 @@ const userSchema = new Schema(
     profile: { type: profileSchema, required: true },
     learningGoals: { type: learningGoalsSchema, default: () => ({}) },
     portfolio: { type: portfolioSettingsSchema, default: () => ({}) },
+    settings: { type: settingsSchema, default: () => ({}) },
     passwordChangedAt: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
   },
@@ -70,6 +126,8 @@ userSchema.index({ email: 1 }, { unique: true })
 // Supports future discovery features ("learners on this path") and admin filtering.
 userSchema.index({ 'profile.careerPath': 1 })
 userSchema.index({ role: 1, status: 1 })
+// The reminder sweep only visits learners who turned reminders on.
+userSchema.index({ 'settings.reminder.enabled': 1, status: 1 })
 userSchema.index({ 'portfolio.handle': 1 }, { unique: true, partialFilterExpression: { 'portfolio.handle': { $type: 'string' } } })
 
 export type User = InferSchemaType<typeof userSchema>

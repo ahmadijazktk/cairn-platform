@@ -78,9 +78,9 @@ export async function addComment(viewer: UserDocument, postId: string, input: { 
   const comment = await CommunityCommentModel.create({ post: post._id, author: viewer._id, parent: root, replyTo: parent?.author ?? null, body: input.body } as Record<string, unknown>)
   await refreshPost(post._id, true)
 
-  if (parent) publishActivity({ type: 'community.comment.replied', recipient: parent.author, actor: viewer._id, postId: post._id, commentId: comment._id })
+  if (parent) await publishActivity({ type: 'community.comment.replied', recipient: parent.author, actor: viewer._id, postId: post._id, commentId: comment._id })
   if (!parent || !parent.author.equals(post.author))
-    publishActivity({ type: 'community.post.commented', recipient: post.author, actor: viewer._id, postId: post._id, commentId: comment._id })
+    await publishActivity({ type: 'community.post.commented', recipient: post.author, actor: viewer._id, postId: post._id, commentId: comment._id })
   return listComments(viewer, postId)
 }
 

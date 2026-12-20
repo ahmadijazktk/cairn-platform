@@ -9,6 +9,9 @@ import { primarySummary } from '../careers/progress.service.js'
 import { todaySchema } from '../learning/learning.schemas.js'
 import { latestResult } from '../discovery/discovery.service.js'
 import { learningSummary } from '../learning/learning.service.js'
+import { accountabilitySummary } from '../learning/tracking.service.js'
+import { latestNotifications, unreadCount } from '../notifications/notifications.service.js'
+import { PartnershipModel } from '../partners/partnership.model.js'
 import { projectDashboard } from '../projects/projects.service.js'
 import { quizDashboard } from '../quizzes/quizzes.service.js'
 import { bookmarkSummary } from '../resources/resources.service.js'
@@ -29,7 +32,7 @@ dashboardRouter.get('/', requireAuth, async (req: Request, res: Response) => {
   const { user } = getAuth(req)
   const careerDoc = user.profile.careerPath ? await CareerPathModel.findOne({ slug: user.profile.careerPath }).lean<CareerRecord>() : null
 
-  const [learning, roadmap, enrollments, saved, quizzes, projects, discovery] = await Promise.all([
+  const [learning, roadmap, enrollments, saved, quizzes, projects, discovery, accountability, unread, recentNotifications, partners, partnerRequests] = await Promise.all([
     learningSummary(user, today),
     careerDoc ? primarySummary(user) : null,
     listEnrollments(user._id),
@@ -37,6 +40,11 @@ dashboardRouter.get('/', requireAuth, async (req: Request, res: Response) => {
     quizDashboard(user._id, careerDoc ? careerDoc.slug : null),
     projectDashboard(user._id, careerDoc ? careerDoc.slug : null),
     latestResult(user._id),
+    accountabilitySummary(user),
+    unreadCount(user._id),
+    latestNotifications(user._id, 3),
+    PartnershipModel.countDocuments({ status: 'active', $or: [{ requester: user._id }, { recipient: user._id }] }),
+    PartnershipModel.countDocuments({ status: 'pending', recipient: user._id }),
   ])
   res.json({
     user: serializeUser(user),
@@ -48,5 +56,7 @@ dashboardRouter.get('/', requireAuth, async (req: Request, res: Response) => {
     discovery,
     quizzes,
     projects,
+    accountability: { ...accountability, partners: { active: partners, incoming: partnerRequests } },
+    notifications: { unread, recent: recentNotifications },
   })
 })

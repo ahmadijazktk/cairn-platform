@@ -21,9 +21,13 @@ import { myProjectsRouter, projectImagesRouter, projectsRouter, submissionsRoute
 import { profileRouter } from './modules/profiles/profile.routes.js'
 import { bookmarksRouter, resourcesRouter } from './modules/resources/resources.routes.js'
 import { communityAdminRouter, communityRouter } from './modules/community/community.routes.js'
+import { registerNotificationListeners } from './modules/notifications/listeners.js'
+import { jobsRouter, notificationsRouter } from './modules/notifications/notifications.routes.js'
+import { partnersRouter } from './modules/partners/partners.routes.js'
 
 export function createApp() {
   const app = express()
+  registerNotificationListeners()
 
   app.disable('x-powered-by')
   if (env.trustProxy > 0) app.set('trust proxy', env.trustProxy)
@@ -80,7 +84,9 @@ export function createApp() {
   api.use('/community', communityRouter)
   api.use('/admin/community', communityAdminRouter)
   api.use('/admin', adminRouter)
-  // Future modules (community, notifications) mount here.
+  api.use('/notifications', notificationsRouter)
+  api.use('/partners', partnersRouter)
+  api.use('/jobs', jobsRouter)
   api.use(notFoundHandler)
 
   app.use('/api', api)

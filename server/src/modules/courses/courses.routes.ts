@@ -1,6 +1,7 @@
 import { type Request, type Response, Router } from 'express'
 import { parse } from '../../lib/validate.js'
 import { getAuth, requireAuth } from '../../middleware/auth.js'
+import { trackLearning } from '../learning/tracking.service.js'
 import { courseQuerySchema, keySchema } from '../resources/resources.schemas.js'
 import {
   completeLesson,
@@ -43,16 +44,20 @@ coursesRouter.put('/:slug/enrollment', requireAuth, async (req: Request, res: Re
 })
 
 coursesRouter.delete('/:slug/enrollment', requireAuth, async (req: Request, res: Response) => {
-  res.json({ progress: await unenroll(getAuth(req).user._id, keyParam(req.params.slug)) })
+  const progress = await unenroll(getAuth(req).user._id, keyParam(req.params.slug))
+  await trackLearning(getAuth(req).user)
+  res.json({ progress })
 })
 
 coursesRouter.put('/:slug/lessons/:lessonKey/completion', requireAuth, async (req: Request, res: Response) => {
   const progress = await completeLesson(getAuth(req).user._id, keyParam(req.params.slug), keyParam(req.params.lessonKey))
+  await trackLearning(getAuth(req).user)
   res.json({ progress })
 })
 
 coursesRouter.delete('/:slug/lessons/:lessonKey/completion', requireAuth, async (req: Request, res: Response) => {
   const progress = await uncompleteLesson(getAuth(req).user._id, keyParam(req.params.slug), keyParam(req.params.lessonKey))
+  await trackLearning(getAuth(req).user)
   res.json({ progress })
 })
 

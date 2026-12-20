@@ -116,6 +116,6 @@ export async function moderate(admin: UserDocument, input: { targetType: Target;
     { $set: { status: input.action === 'dismiss' ? 'dismissed' : 'actioned', action: input.action, resolvedBy: admin._id, resolvedAt: new Date() } },
   )
   if (input.action !== 'dismiss' && target.status !== nextStatus)
-    publishActivity({ type: 'community.content.moderated', recipient: target.author, actor: admin._id, targetType: input.targetType, targetId: new Types.ObjectId(String(target._id)), action: input.action })
+    await publishActivity({ type: 'community.content.moderated', recipient: target.author, actor: admin._id, targetType: input.targetType, targetId: new Types.ObjectId(String(target._id)), action: input.action })
   return { status: nextStatus, reportsResolved: resolved.modifiedCount }
 }

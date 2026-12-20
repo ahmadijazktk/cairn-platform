@@ -4,6 +4,7 @@ import { careerPathSlugs } from '../../config/catalog.js'
 import { AppError } from '../../lib/errors.js'
 import { parse } from '../../lib/validate.js'
 import { getAuth, optionalAuth, requireAuth } from '../../middleware/auth.js'
+import { trackLearning } from '../learning/tracking.service.js'
 import { imageUploadLimiter, projectWriteLimiter } from '../../middleware/rateLimits.js'
 import { keySchema } from '../resources/resources.schemas.js'
 import { loadVisibleImage, MAX_PROJECT_IMAGE_BYTES, saveProjectImage } from './projectImages.js'
@@ -64,15 +65,21 @@ myProjectsRouter.get('/', async (req: Request, res: Response) => {
 
 myProjectsRouter.patch('/:slug/status', projectWriteLimiter, async (req: Request, res: Response) => {
   const { status } = parse(statusSchema, req.body)
-  res.json({ mine: await setStatus(userId(req), slugParam(req.params.slug), status) })
+  const mine = await setStatus(userId(req), slugParam(req.params.slug), status)
+  await trackLearning(getAuth(req).user)
+  res.json({ mine })
 })
 
 myProjectsRouter.put('/:slug/tasks/:taskKey', projectWriteLimiter, async (req: Request, res: Response) => {
-  res.json({ mine: await setTask(userId(req), slugParam(req.params.slug), slugParam(req.params.taskKey), true) })
+  const mine = await setTask(userId(req), slugParam(req.params.slug), slugParam(req.params.taskKey), true)
+  await trackLearning(getAuth(req).user)
+  res.json({ mine })
 })
 
 myProjectsRouter.delete('/:slug/tasks/:taskKey', projectWriteLimiter, async (req: Request, res: Response) => {
-  res.json({ mine: await setTask(userId(req), slugParam(req.params.slug), slugParam(req.params.taskKey), false) })
+  const mine = await setTask(userId(req), slugParam(req.params.slug), slugParam(req.params.taskKey), false)
+  await trackLearning(getAuth(req).user)
+  res.json({ mine })
 })
 
 myProjectsRouter.delete('/:slug', projectWriteLimiter, async (req: Request, res: Response) => {
@@ -87,6 +94,7 @@ myProjectsRouter.get('/:slug/submission', async (req: Request, res: Response) =>
 myProjectsRouter.put('/:slug/submission', projectWriteLimiter, async (req: Request, res: Response) => {
   const input = parse(submissionSchema, req.body)
   const result = await saveSubmission(userId(req), slugParam(req.params.slug), input)
+  await trackLearning(getAuth(req).user)
   res.status(result.created ? 201 : 200).json({ submission: result.submission })
 })
 

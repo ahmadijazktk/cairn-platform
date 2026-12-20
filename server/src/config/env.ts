@@ -30,6 +30,8 @@ const schema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().default('CAIRN <no-reply@localhost>'),
+  CRON_SECRET: z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional(),
+  REMINDER_SWEEP_MINUTES: z.coerce.number().int().min(0).max(1440).default(0),
 })
 
 const parsed = schema.safeParse(process.env)
@@ -66,6 +68,10 @@ export const env = {
     sameSite: raw.COOKIE_SAMESITE,
   },
   trustProxy: raw.TRUST_PROXY,
+  /** Lets a scheduler call /api/jobs/reminders. Unset: that endpoint does not exist. */
+  cronSecret: raw.CRON_SECRET ?? null,
+  /** On a long-running server, run the reminder sweep in-process every N minutes (0 = off). */
+  reminderSweepMinutes: raw.REMINDER_SWEEP_MINUTES,
   smtp: raw.SMTP_HOST
     ? {
         host: raw.SMTP_HOST,

@@ -4,21 +4,32 @@ import { addDays, parseIsoDate, startOfWeek, toIsoDate } from '../../lib/dates.j
 import type { UserDocument } from '../users/user.model.js'
 import type { createSessionSchema, goalsSchema } from './learning.schemas.js'
 import { StudySessionModel } from './studySession.model.js'
+import { serializeGoals } from './tracking.service.js'
 
 const HOUR_MILESTONES = [1, 5, 10, 25, 50, 100, 250, 500]
 const RECENT_LIMIT = 6
 
-export function serializeGoals(user: UserDocument) {
-  return {
-    dailyMinutes: user.learningGoals?.dailyMinutes ?? null,
-    weeklyMinutes: user.learningGoals?.weeklyMinutes ?? null,
+/** Saves the goals sent, keeping any field that was left out. */
+export async function updateGoals(user: UserDocument, input: z.infer<typeof goalsSchema>) {
+  const current = serializeGoals(user)
+  const next = {
+    dailyMinutes: input.dailyMinutes !== undefined ? input.dailyMinutes : current.dailyMinutes,
+    weeklyMinutes: input.weeklyMinutes !== undefined ? input.weeklyMinutes : current.weeklyMinutes,
+    daysPerWeek: input.daysPerWeek !== undefined ? input.daysPerWeek : current.daysPerWeek,
+    weekly: { ...current.weekly, ...input.weekly },
   }
-}
-
-export async function updateGoals(user: UserDocument, goals: z.infer<typeof goalsSchema>) {
-  user.set('learningGoals', goals)
+  if (next.dailyMinutes && next.weeklyMinutes && next.weeklyMinutes < next.dailyMinutes)
+    throw new AppError(400, 'VALIDATION_ERROR', 'Check the highlighted fields.', { weeklyMinutes: 'The weekly goal should be at least as long as the daily goal.' })
+  const paused = input.paused !== undefined ? input.paused : current.paused
+  user.set('learningGoals', { ...next, pausedAt: paused ? (user.learningGoals?.pausedAt ?? new Date()) : null })
   await user.save()
   return serializeGoals(user)
+}
+
+export async function setTimezone(user: UserDocument, timezone: string) {
+  user.set('settings.timezone', timezone)
+  await user.save()
+  return { timezone }
 }
 
 function serializeSession(session: { _id: unknown; date: string; minutes: number; topic: string; careerPath?: string | null; createdAt?: Date }) {

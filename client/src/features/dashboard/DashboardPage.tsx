@@ -8,7 +8,9 @@ import { formatLongDate, formatMinutes, greeting, localToday } from '@/lib/dates
 import { usePageTitle } from '@/lib/usePageTitle'
 import { CareerDirection } from './CareerDirection'
 import { type DashboardData, useDashboard } from './dashboardApi'
-import { GoalsDialog } from './GoalsDialog'
+import { GoalsDialog } from '@/features/progress/GoalsDialog'
+import { MomentumPanel } from './MomentumPanel'
+import { RecentNotifications } from './RecentNotifications'
 import { LearningRecord } from './LearningRecord'
 import { LearningShelf } from './LearningShelf'
 import { ProjectPanel } from './ProjectPanel'
@@ -127,6 +129,7 @@ export function DashboardPage() {
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
+          <MomentumPanel data={data.accountability} onEditGoals={() => setDialog('goals')} />
           <WeekPanel learning={learning} onLog={() => setDialog('log')} onEditGoals={() => setDialog('goals')} />
           <CareerDirection career={path} roadmap={roadmap} />
           <LearningShelf courses={data.courses} saved={data.saved} />
@@ -136,6 +139,7 @@ export function DashboardPage() {
         </div>
         <aside className="min-w-0 space-y-8" aria-label="Your profile and next steps">
           <ProfileSummary user={user} careerTitle={path?.title ?? null} />
+          <RecentNotifications items={data.notifications.recent} />
           <GuidancePanel discovery={data.discovery} roadmap={roadmap} />
           <NextSteps steps={steps} onDialog={setDialog} />
         </aside>

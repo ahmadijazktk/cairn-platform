@@ -1,16 +1,30 @@
-import { ArrowUpRight, LogOut, Menu, X } from 'lucide-react'
+import { ArrowUpRight, Bell, LogOut, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Avatar } from '@/components/ui/Avatar'
 import { routes } from '@/config/site'
-import { useCurrentUser } from '@/features/auth/authContext'
+import { useAuth, useCurrentUser } from '@/features/auth/authContext'
+import { UnreadProvider } from '@/features/notifications/UnreadProvider'
+import { useUnread } from '@/features/notifications/unreadContext'
+import { browserTimeZone, progressApi } from '@/features/progress/progressApi'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { cn } from '@/lib/cn'
 import { type AppNavItem, appNav } from './appNav'
 
 const DESKTOP_QUERY = '(min-width: 62rem)'
+
+function UnreadBadge({ inverse }: { inverse?: boolean }) {
+  const { unread } = useUnread()
+  if (!unread) return null
+  return (
+    <span className={cn('min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] font-semibold tabular-nums', inverse ? 'bg-canvas text-ink' : 'bg-lavender text-[#142641]')}>
+      {unread > 99 ? '99+' : unread}
+      <span className="sr-only"> unread</span>
+    </span>
+  )
+}
 
 function NavItem({ item }: { item: AppNavItem }) {
   const Icon = item.icon
@@ -39,6 +53,7 @@ function NavItem({ item }: { item: AppNavItem }) {
         <>
           <Icon aria-hidden strokeWidth={1.85} />
           <span className="flex-1">{item.label}</span>
+          {item.unreadBadge && <UnreadBadge inverse={isActive} />}
           {item.soon && (
             <span
               className={cn(
@@ -112,12 +127,52 @@ function SidebarContent() {
   )
 }
 
+function MobileBell() {
+  const { unread } = useUnread()
+  return (
+    <Link
+      to={routes.notifications}
+      aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+      className="relative flex size-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-ink/5"
+    >
+      <Bell aria-hidden className="size-5" strokeWidth={1.85} />
+      {unread > 0 && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-lavender ring-2 ring-surface" />}
+    </Link>
+  )
+}
+
+/** Saves the browser's time zone once, so days, streaks and reminders follow the learner's own clock. */
+function useTimezoneOnce() {
+  const user = useCurrentUser()
+  const { setUser } = useAuth()
+  const missing = user.timezone === null
+  useEffect(() => {
+    if (!missing) return
+    const zone = browserTimeZone()
+    if (!zone) return
+    progressApi.setTimezone(zone).then(
+      () => setUser({ ...user, timezone: zone }),
+      () => undefined, // tried again on the next visit; days count in UTC until then
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missing])
+}
+
 /**
  * The signed-in application: a fixed sidebar on desktop, and a top bar with a
  * slide-in drawer (a modal <dialog>, so focus is trapped) below 992px.
  */
 export function AppLayout() {
+  return (
+    <UnreadProvider>
+      <AppFrame />
+    </UnreadProvider>
+  )
+}
+
+function AppFrame() {
   const user = useCurrentUser()
+  useTimezoneOnce()
   const location = useLocation()
   const drawerRef = useRef<HTMLDialogElement>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -167,9 +222,12 @@ export function AppLayout() {
           <Menu aria-hidden className="size-5" strokeWidth={1.85} />
         </button>
         <Logo to={routes.dashboard} label="CAIRN dashboard" />
-        <Link to={routes.profile} aria-label="Your profile" className="rounded-full">
-          <Avatar name={user.profile.fullName} url={user.profile.avatarUrl} size="sm" />
-        </Link>
+        <div className="flex items-center gap-1">
+          <MobileBell />
+          <Link to={routes.profile} aria-label="Your profile" className="rounded-full">
+            <Avatar name={user.profile.fullName} url={user.profile.avatarUrl} size="sm" />
+          </Link>
+        </div>
       </header>
 
       <dialog

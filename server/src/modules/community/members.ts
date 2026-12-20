@@ -130,7 +130,7 @@ export async function follow(viewer: UserDocument, id: string) {
   const user = await activeMember(id)
   if (viewer._id.equals(user._id)) throw new AppError(400, 'CANNOT_FOLLOW_SELF', 'You can’t follow yourself.')
   const result = await UserFollowModel.updateOne({ follower: viewer._id, following: user._id }, { $setOnInsert: { follower: viewer._id, following: user._id } }, { upsert: true })
-  if (result.upsertedCount) publishActivity({ type: 'community.user.followed', recipient: user._id, actor: viewer._id })
+  if (result.upsertedCount) await publishActivity({ type: 'community.user.followed', recipient: user._id, actor: viewer._id })
   return { following: true, followers: await UserFollowModel.countDocuments({ following: user._id }) }
 }
 

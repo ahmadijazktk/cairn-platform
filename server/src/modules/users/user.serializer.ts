@@ -8,6 +8,8 @@ export function serializeUser(user: UserDocument) {
     email: user.email,
     role: user.role,
     createdAt: user.createdAt,
+    /** The learner's time zone for streaks and reminders; null until set. */
+    timezone: user.settings?.timezone ?? null,
     profile: {
       fullName: profile.fullName,
       avatarUrl: profile.avatarUrl ?? null,

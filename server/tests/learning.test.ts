@@ -81,7 +81,7 @@ describe('dashboard', () => {
     assert.equal(res.status, 200)
     assert.equal(res.body.user.email, 'new@example.com')
     const { learning } = res.body
-    assert.deepEqual(learning.goals, { dailyMinutes: null, weeklyMinutes: null })
+    assert.deepEqual(learning.goals, { dailyMinutes: null, weeklyMinutes: null, daysPerWeek: null, weekly: { topics: null, lessons: null, quizzes: null, milestones: null }, paused: false })
     assert.equal(learning.todayMinutes, 0)
     assert.equal(learning.week.length, 7)
     assert.equal(learning.week[0].date, toIsoDate(startOfWeek(serverToday())))
@@ -110,13 +110,13 @@ describe('goals', () => {
 
     const ok = await call('PUT', '/learning/goals', { cookie, body: { dailyMinutes: 30, weeklyMinutes: 150 } })
     assert.equal(ok.status, 200)
-    assert.deepEqual(ok.body.goals, { dailyMinutes: 30, weeklyMinutes: 150 })
+    assert.deepEqual(ok.body.goals, { dailyMinutes: 30, weeklyMinutes: 150, daysPerWeek: null, weekly: { topics: null, lessons: null, quizzes: null, milestones: null }, paused: false })
 
     const dash = await call('GET', `/dashboard?today=${today}`, { cookie })
-    assert.deepEqual(dash.body.learning.goals, { dailyMinutes: 30, weeklyMinutes: 150 })
+    assert.deepEqual(dash.body.learning.goals, { dailyMinutes: 30, weeklyMinutes: 150, daysPerWeek: null, weekly: { topics: null, lessons: null, quizzes: null, milestones: null }, paused: false })
 
     const cleared = await call('PUT', '/learning/goals', { cookie, body: { dailyMinutes: null, weeklyMinutes: null } })
-    assert.deepEqual(cleared.body.goals, { dailyMinutes: null, weeklyMinutes: null })
+    assert.deepEqual(cleared.body.goals, { dailyMinutes: null, weeklyMinutes: null, daysPerWeek: null, weekly: { topics: null, lessons: null, quizzes: null, milestones: null }, paused: false })
   })
 })
 

@@ -1,9 +1,11 @@
 import { LogOut, Moon, Sun } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
+import { useLocation } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { useCurrentUser } from '@/features/auth/authContext'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { PageShell } from '@/features/dashboard/PageShell'
+import { NotificationPreferences } from '@/features/notifications/NotificationPreferences'
 import { ChangePasswordForm } from '@/features/profile/ChangePasswordForm'
 import { cn } from '@/lib/cn'
 import { useTheme } from '@/lib/theme'
@@ -30,11 +32,17 @@ export function SettingsPage() {
   const user = useCurrentUser()
   const signOut = useSignOut()
   const { theme, toggleTheme } = useTheme()
+  const { hash } = useLocation()
+
+  // Links such as /settings#notifications open on that section.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [hash])
 
   return (
     <PageShell>
       <h1 className="text-[1.875rem] leading-tight font-semibold tracking-[-0.03em] text-ink md:text-[2.25rem]">Settings</h1>
-      <p className="mt-2 text-[0.9375rem] text-ink-muted">Your account, sign-in and how CAIRN looks on this device.</p>
+      <p className="mt-2 text-[0.9375rem] text-ink-muted">Your account, notifications, reminders, sign-in and how CAIRN looks on this device.</p>
 
       <div className="card mt-8 divide-y divide-line">
         <Row id="account" title="Account" description="The email you sign in with can’t be changed yet.">
@@ -48,6 +56,10 @@ export function SettingsPage() {
               <dd className="mt-1 font-medium text-ink">{memberSince(user.createdAt)}</dd>
             </div>
           </dl>
+        </Row>
+
+        <Row id="notifications" title="Notifications and reminders" description="Choose what CAIRN tells you about, and when you plan to learn.">
+          <NotificationPreferences />
         </Row>
 
         <Row id="appearance" title="Appearance" description="Saved in this browser only.">

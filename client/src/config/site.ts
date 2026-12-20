@@ -47,6 +47,11 @@ export const routes = {
   communityNew: '/dashboard/community/new',
   communityMember: (id: string) => `/dashboard/community/members/${id}`,
   communityModeration: '/dashboard/community/moderation',
+  /** Goals, streak, weekly progress, activity and achievements. */
+  progress: '/dashboard/progress',
+  notifications: '/dashboard/notifications',
+  partners: '/dashboard/partners',
+  notificationSettings: '/settings#notifications',
   /** Career discovery: past assessments and their results. */
   discovery: '/dashboard/discovery',
   discoveryAssessment: (id: string) => `/dashboard/discovery/${id}`,
