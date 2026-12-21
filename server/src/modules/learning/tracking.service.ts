@@ -72,7 +72,7 @@ export async function weekProgress(userId: Types.ObjectId, goals: Goals, weekSta
   ).lean()
 
   const days = Array.from({ length: 7 }, (_, i) => ({ date: shift(weekStart, i), minutes: 0, activities: 0 }))
-  const counts: Record<ActivityKind, number> = { topic: 0, lesson: 0, quiz: 0, task: 0, session: 0, milestone: 0, course: 0, project: 0, submission: 0 }
+  const counts: Record<ActivityKind, number> = { topic: 0, lesson: 0, quiz: 0, task: 0, session: 0, practice: 0, milestone: 0, course: 0, project: 0, submission: 0 }
   for (const a of activities) {
     counts[a.kind as ActivityKind]++
     const day = days.find((d) => d.date === a.date)
@@ -102,7 +102,7 @@ export async function weekProgress(userId: Types.ObjectId, goals: Goals, weekSta
     minutes,
     activeDays,
     activities: days.reduce((sum, d) => sum + d.activities, 0),
-    counts: { topics: counts.topic, lessons: counts.lesson, quizzes: counts.quiz, tasks: counts.task, sessions: counts.session, milestones: counts.milestone },
+    counts: { topics: counts.topic, lessons: counts.lesson, quizzes: counts.quiz, tasks: counts.task, sessions: counts.session, practice: counts.practice, milestones: counts.milestone },
     goal: { targets, met: !goals.paused && targets.length > 0 && targets.every((t) => t.met) },
     today: {
       minutes: todayRow.minutes,
@@ -155,6 +155,7 @@ const LINKS: Record<ActivityKind, (context: string | null) => string | null> = {
   project: (c) => (c ? `/projects/${c}` : null),
   submission: (c) => (c ? `/projects/${c}` : null),
   session: () => null,
+  practice: (c) => (c ? `/dashboard/practice/sessions/${c}` : null),
 }
 
 /**

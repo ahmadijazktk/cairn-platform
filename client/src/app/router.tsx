@@ -32,6 +32,10 @@ const page = {
   assessment: () => import('@/features/discovery/AssessmentIntroPage').then((m) => ({ Component: m.AssessmentIntroPage })),
   discovery: () => import('@/features/discovery/DiscoveryHistoryPage').then((m) => ({ Component: m.DiscoveryHistoryPage })),
   discoveryAssessment: () => import('@/features/discovery/AssessmentPage').then((m) => ({ Component: m.AssessmentPage })),
+  practice: () => import('@/features/practice/PracticePage').then((m) => ({ Component: m.PracticePage })),
+  practiceNew: () => import('@/features/practice/GeneratorPage').then((m) => ({ Component: m.GeneratorPage })),
+  practiceSet: () => import('@/features/practice/SetPage').then((m) => ({ Component: m.SetPage })),
+  practiceSession: () => import('@/features/practice/SessionPage').then((m) => ({ Component: m.SessionPage })),
   assistant: () => import('@/features/assistant/AssistantPage').then((m) => ({ Component: m.AssistantPage })),
   community: () => import('@/features/community/CommunityIntroPage').then((m) => ({ Component: m.CommunityIntroPage })),
   communityFeed: () => import('@/features/community/CommunityPage').then((m) => ({ Component: m.CommunityPage })),
@@ -74,9 +78,6 @@ const guarded = (permission: Permission, children: RouteObject[]): RouteObject =
   lazy: () => import('@/features/admin/RequirePermission').then((m) => ({ Component: () => <m.RequirePermission permission={permission} /> })),
   children,
 })
-
-const comingSoon = (feature: 'practice') => () =>
-  import('@/features/dashboard/ComingSoonPage').then((m) => ({ Component: () => <m.ComingSoonPage feature={feature} /> }))
 
 export const router = createBrowserRouter([
   {
@@ -141,7 +142,10 @@ export const router = createBrowserRouter([
               { path: routes.quizResults, lazy: page.quizResults },
               { path: 'dashboard/quizzes/attempts/:id', lazy: page.quizAttempt },
               { path: 'dashboard/quizzes/:slug', lazy: page.quiz },
-              { path: routes.practice, lazy: comingSoon('practice') },
+              { path: routes.practice, lazy: page.practice },
+              { path: 'dashboard/practice/new', lazy: page.practiceNew },
+              { path: 'dashboard/practice/sets/:id', lazy: page.practiceSet },
+              { path: 'dashboard/practice/sessions/:id', lazy: page.practiceSession },
               { path: routes.projects, lazy: page.myProjects },
               { path: routes.portfolio, lazy: page.portfolio },
               { path: routes.discovery, lazy: page.discovery },

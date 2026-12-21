@@ -8,7 +8,7 @@ import { adminApi, type Range } from './adminApi'
 import { AdminPage, RangePicker, StatTile, TableWrap } from './AdminParts'
 import { defaultRange, formatNumber } from './adminFormat'
 
-const featureLabels: Record<string, string> = { assistant: 'Learning assistant', 'career-discovery': 'Career discovery' }
+const featureLabels: Record<string, string> = { assistant: 'Learning assistant', 'career-discovery': 'Career discovery', 'practice-generation': 'Practice sets (incl. answer checks)', 'practice-review': 'Practice answer reviews' }
 
 /**
  * AI provider status and usage. Read-only: the provider, model and key are

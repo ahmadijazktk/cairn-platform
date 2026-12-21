@@ -11,6 +11,7 @@ import { SubmissionModel } from '../projects/submission.model.js'
 import { UserProjectModel } from '../projects/userProject.model.js'
 import { QuizAttemptModel } from '../quizzes/quizAttempt.model.js'
 import { StudySessionModel } from './studySession.model.js'
+import { PracticeSessionModel } from '../practice/practice.models.js'
 import { type ActivityKind, LearningActivityModel } from './tracking.models.js'
 
 interface Wanted {
@@ -147,6 +148,29 @@ async function sessionActivities(userId: Types.ObjectId, zone: string): Promise<
 }
 
 /**
+ * Finished practice sessions in which at least one answer was submitted. One
+ * session is one activity, however many questions it had, and practising the
+ * same set again is a new session (it is new practice), never a re-count.
+ */
+async function practiceActivities(userId: Types.ObjectId, zone: string): Promise<Wanted[]> {
+  const sessions = await PracticeSessionModel.find(
+    // $type, not $ne: null: on an array, $ne: null would require every answer to be submitted.
+    { user: userId, status: 'completed', completedAt: { $ne: null }, 'answers.submittedAt': { $type: 'date' } },
+    { setTitle: 1, completedAt: 1 },
+  ).lean()
+  return sessions.map((s) => ({
+    key: `practice:${String(s._id)}`,
+    kind: 'practice' as const,
+    date: localDate(s.completedAt as Date, zone),
+    at: s.completedAt as Date,
+    label: s.setTitle,
+    context: String(s._id),
+    minutes: null,
+    countsForStreak: true,
+  }))
+}
+
+/**
  * Brings the ledger in line with what the learner has actually completed:
  * new completions are added, undone ones are revoked, and re-done ones are
  * restored with their original date. Safe to run at any time and in parallel
@@ -159,6 +183,7 @@ export async function syncActivities(userId: Types.ObjectId, zone: string) {
     quizActivities(userId, zone),
     projectActivities(userId, zone),
     sessionActivities(userId, zone),
+    practiceActivities(userId, zone),
   ])
   const wanted = new Map(groups.flat().map((w) => [w.key, w]))
   const existing = await LearningActivityModel.find({ user: userId }, { key: 1, revokedAt: 1 }).lean()

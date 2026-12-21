@@ -27,6 +27,10 @@ const schema = z.object({
   AI_HISTORY_MESSAGES: optionalNumber(z.number().int().min(0).max(40), 10),
   AI_DAILY_MESSAGES_PER_USER: optionalNumber(z.number().int().min(0).max(10_000), 40),
   AI_DAILY_ASSESSMENTS_PER_USER: optionalNumber(z.number().int().min(0).max(1000), 5),
+  /** Practice: generated sets and AI answer reviews per member per day, and the size of one generated set. */
+  AI_DAILY_PRACTICE_SETS_PER_USER: optionalNumber(z.number().int().min(0).max(1000), 8),
+  AI_DAILY_PRACTICE_REVIEWS_PER_USER: optionalNumber(z.number().int().min(0).max(10_000), 60),
+  AI_PRACTICE_MAX_OUTPUT_TOKENS: optionalNumber(z.number().int().min(1000).max(32_000), 12_000),
   /** Optional prices in US dollars per million tokens, used only to estimate cost. */
   AI_PRICE_INPUT_PER_MTOK: optionalPrice,
   AI_PRICE_OUTPUT_PER_MTOK: optionalPrice,
@@ -74,6 +78,9 @@ export interface AILimits {
   historyMessages: number
   dailyMessages: number
   dailyAssessments: number
+  dailyPracticeSets: number
+  dailyPracticeReviews: number
+  practiceMaxOutputTokens: number
 }
 
 function read() {
@@ -122,5 +129,8 @@ export function aiLimits(): AILimits {
     historyMessages: d.AI_HISTORY_MESSAGES,
     dailyMessages: d.AI_DAILY_MESSAGES_PER_USER,
     dailyAssessments: d.AI_DAILY_ASSESSMENTS_PER_USER,
+    dailyPracticeSets: d.AI_DAILY_PRACTICE_SETS_PER_USER,
+    dailyPracticeReviews: d.AI_DAILY_PRACTICE_REVIEWS_PER_USER,
+    practiceMaxOutputTokens: d.AI_PRACTICE_MAX_OUTPUT_TOKENS,
   }
 }

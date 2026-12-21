@@ -40,7 +40,8 @@ export function geminiProvider(config: AIConfig): AIProvider {
           config: {
             systemInstruction: request.system,
             maxOutputTokens: request.maxOutputTokens,
-            ...(request.json ? { responseMimeType: 'application/json' } : {}),
+            ...(request.json || request.schema ? { responseMimeType: 'application/json' } : {}),
+            ...(request.schema ? { responseJsonSchema: request.schema } : {}),
             abortSignal: request.signal,
           },
         })

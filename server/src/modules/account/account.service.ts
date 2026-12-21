@@ -15,6 +15,7 @@
  * removed; audit log entries keep the bare account id, which no longer
  * resolves to a name or email.
  */
+import { PracticeSessionModel, PracticeSetModel, PracticeTopicStatModel } from '../practice/practice.models.js'
 import bcrypt from 'bcrypt'
 import type { Types } from 'mongoose'
 import { AppError, validationError } from '../../lib/errors.js'
@@ -103,6 +104,9 @@ export async function deleteOwnAccount(userId: Types.ObjectId, password: string)
     QuizAttemptModel.deleteMany(byUser),
     UserProjectModel.deleteMany(byUser),
     SubmissionModel.deleteMany(byUser),
+    PracticeSetModel.deleteMany(byUser),
+    PracticeSessionModel.deleteMany(byUser),
+    PracticeTopicStatModel.deleteMany(byUser),
     ProjectImageModel.deleteMany(byUser),
     PortfolioEntryModel.deleteMany(byUser),
     AvatarModel.deleteMany(byUser),

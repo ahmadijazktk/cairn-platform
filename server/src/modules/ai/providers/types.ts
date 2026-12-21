@@ -11,6 +11,8 @@ export interface GenerateRequest {
   maxOutputTokens: number
   /** Ask the provider for a JSON object (where it supports a JSON mode). The reply is still validated. */
   json?: boolean
+  /** A JSON Schema for the reply, for providers that enforce one (Gemini). The reply is still validated. */
+  schema?: Record<string, unknown>
   signal: AbortSignal
 }
 

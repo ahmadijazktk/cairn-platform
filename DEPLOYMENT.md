@@ -12,6 +12,8 @@ The API can also run as an ordinary long-lived Node process (`npm start` in `ser
 | Career paths, roadmaps, resources, courses, quizzes, projects, portfolio, community, notifications | Implemented and tested (earlier phases) |
 | Password-reset and reminder **email** | Needs an SMTP provider (`SMTP_*`). Without it no email is sent; the admin overview shows 0 emailed. |
 | **AI** learning assistant and AI explanations in career discovery | Needs a Google Gemini API key in `GEMINI_API_KEY` (or another provider through `AI_*`). Without it the assistant says it is unavailable, and career discovery uses its rule-based results. Check the setup with `npm run ai:check`. |
+| **AI practice** (generated exercise sets, AI review of written and code answers) | Uses the same AI setup as the assistant. Without it, saved sets, objective marking, hints, review sets and history still work; new sets cannot be generated. Daily allowances: `AI_DAILY_PRACTICE_SETS_PER_USER` (8), `AI_DAILY_PRACTICE_REVIEWS_PER_USER` (60). |
+| **Running learners' code** in Practice | **Not operational by default.** Needs a Judge0 sandbox (`JUDGE0_URL`, optionally `JUDGE0_AUTH_TOKEN` / `JUDGE0_AUTH_HEADER`): self-hosted, or a hosted plan (may be paid). Without it, code answers are reviewed by the AI and labelled "your code was not run"; no test results are ever shown. |
 | Reminders for learners who are offline | Needs either `REMINDER_SWEEP_MINUTES` on a long-running server, or a scheduler calling `GET /api/jobs/reminders` with `CRON_SECRET` on serverless hosting |
 | AI cost estimates | Needs `AI_PRICE_*` and a provider that reports token counts. Estimates only, not an invoice. |
 | Database backups | Not done by CAIRN. Set them up in your database host (section 7). |
@@ -29,7 +31,7 @@ Required in production:
 - `CLIENT_URL`: the site's public URL, e.g. `https://your-app.vercel.app`. Used for CORS, the trusted-origin check and links in emails.
 - `TRUST_PROXY`: `1` behind one proxy (Vercel, Render, Railway, Nginx), so rate limits see the real client IP.
 
-Optional: `GEMINI_API_KEY` and `GEMINI_MODEL` (AI, see below), `SMTP_*` and `EMAIL_FROM`, `AI_*`, `CRON_SECRET`, `REMINDER_SWEEP_MINUTES`, `SESSION_TTL_DAYS`, `COOKIE_*`.
+Optional: `GEMINI_API_KEY` and `GEMINI_MODEL` (AI, see below), `SMTP_*` and `EMAIL_FROM`, `AI_*`, `JUDGE0_*` (code sandbox for Practice), `CRON_SECRET`, `REMINDER_SWEEP_MINUTES`, `SESSION_TTL_DAYS`, `COOKIE_*`.
 
 The client needs no variables when the API is on the same origin (`client/.env.example`). Nothing secret may ever go in a `VITE_*` variable: those are built into public JavaScript.
 

@@ -1,7 +1,7 @@
 import { Check, Copy } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { cn } from '@/lib/cn'
-import { highlight, type TokenKind } from '@/lib/highlight'
+import { highlight, tokenClass } from '@/lib/highlight'
 
 /*
  * Renders the assistant's Markdown as React elements. Nothing is inserted as
@@ -10,14 +10,6 @@ import { highlight, type TokenKind } from '@/lib/highlight'
  * italic and http(s) links.
  */
 
-const tokenClass: Record<TokenKind, string> = {
-  comment: 'text-ink-muted italic',
-  string: 'text-success',
-  number: 'text-accent-ink',
-  keyword: 'text-lavender-ink font-medium',
-  literal: 'text-accent-ink',
-  plain: '',
-}
 
 async function copyText(text: string) {
   try {

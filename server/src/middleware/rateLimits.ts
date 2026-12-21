@@ -64,6 +64,10 @@ export const projectWriteLimiter = userLimiter(15, 600, 'Too many changes in a s
 export const aiMessageLimiter = userLimiter(1, 8, 'You’re sending messages very quickly. Please wait a moment.')
 export const aiAssessmentLimiter = userLimiter(15, 10, 'Too many assessments submitted. Please wait a few minutes and try again.')
 export const aiWriteLimiter = userLimiter(15, 300, 'Too many changes. Please wait a moment.')
+/** Practice: generating spends AI quota, so bursts are tight; saving drafts is frequent and cheap. */
+export const practiceGenerateLimiter = userLimiter(10, 5, 'You’re generating practice sets very quickly. Please wait a few minutes.')
+export const practiceSubmitLimiter = userLimiter(1, 20, 'You’re submitting answers very quickly. Please wait a moment.')
+export const practiceWriteLimiter = userLimiter(5, 600, 'Your work is being saved very often. Please wait a moment.')
 
 /* Community: generous for normal use, tight enough to stop floods and spam. */
 export const communityPostLimiter = userLimiter(15, 10, 'You are posting very quickly. Please wait a few minutes before publishing again.')

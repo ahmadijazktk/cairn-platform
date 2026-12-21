@@ -60,7 +60,7 @@ export const appNav: Array<{ title: string; items: AppNavItem[] }> = [
       { label: 'Saved', to: routes.saved, icon: Bookmark },
       { label: 'Quizzes', to: routes.quizzes, icon: ClipboardCheck },
       { label: 'Learning Assistant', to: routes.assistant, icon: MessageSquareText },
-      { label: 'Practice', to: routes.practice, icon: Code2, soon: true },
+      { label: 'Practice', to: routes.practice, icon: Code2 },
       { label: 'Projects', to: routes.projects, icon: FolderGit2 },
       { label: 'Portfolio', to: routes.portfolio, icon: BriefcaseBusiness },
     ],

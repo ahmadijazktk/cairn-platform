@@ -4,7 +4,7 @@ import { type InferSchemaType, model, Schema, type Types } from 'mongoose'
  * Kinds of learning that count: each is a thing the learner completed in
  * CAIRN. Opening a page never creates one.
  */
-export const learningKinds = ['topic', 'lesson', 'quiz', 'task', 'session'] as const
+export const learningKinds = ['topic', 'lesson', 'quiz', 'task', 'session', 'practice'] as const
 /**
  * Larger results built from the kinds above (the last lesson of a course, the
  * last task of a milestone). They drive goals and achievements but are not

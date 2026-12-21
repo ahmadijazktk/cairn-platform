@@ -11,6 +11,7 @@ import { adminApi } from './modules/admin/index.js'
 import { accountRouter } from './modules/account/account.routes.js'
 import { publicPlatformInfo } from './modules/platform/platform.service.js'
 import { aiRouter, assistantRouter } from './modules/assistant/assistant.routes.js'
+import { practiceRouter } from './modules/practice/practice.routes.js'
 import { discoveryRouter } from './modules/discovery/discovery.routes.js'
 import { careersRouter, progressRouter, roadmapsRouter } from './modules/careers/careers.routes.js'
 import { coursesRouter, enrollmentsRouter } from './modules/courses/courses.routes.js'
@@ -112,6 +113,7 @@ export function createApp() {
   api.use('/discovery', discoveryRouter)
   api.use('/assistant', assistantRouter)
   api.use('/ai', aiRouter)
+  api.use('/practice', practiceRouter)
   api.use('/community', communityRouter)
   api.use('/admin/community', communityAdminRouter)
   api.use('/admin', adminApi)

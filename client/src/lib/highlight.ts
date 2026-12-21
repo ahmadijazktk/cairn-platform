@@ -5,6 +5,16 @@
  */
 
 export type TokenKind = 'comment' | 'string' | 'number' | 'keyword' | 'literal' | 'plain'
+/** Tailwind classes for each token kind, shared by every code view. */
+export const tokenClass: Record<TokenKind, string> = {
+  comment: 'text-ink-muted italic',
+  string: 'text-success',
+  number: 'text-accent-ink',
+  keyword: 'text-lavender-ink font-medium',
+  literal: 'text-accent-ink',
+  plain: '',
+}
+
 export interface Token {
   kind: TokenKind
   text: string

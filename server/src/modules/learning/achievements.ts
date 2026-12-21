@@ -5,7 +5,7 @@
  */
 export interface AchievementFacts {
   /** First local day each kind of activity happened, if ever. */
-  firstOf: Partial<Record<'topic' | 'lesson' | 'quiz' | 'task' | 'session' | 'milestone' | 'course' | 'project' | 'submission', string>>
+  firstOf: Partial<Record<'topic' | 'lesson' | 'quiz' | 'task' | 'session' | 'practice' | 'milestone' | 'course' | 'project' | 'submission', string>>
   /** The local day of the Nth learning activity (1-based), if reached. */
   nthActivity: (n: number) => string | null
   /** The day each streak length was first reached. */
@@ -24,6 +24,7 @@ export interface AchievementDefinition {
 export const achievementCatalog: AchievementDefinition[] = [
   { key: 'first-topic', title: 'First roadmap topic', description: 'Completed your first topic on a career roadmap.', earnedOn: (f) => f.firstOf.topic ?? null },
   { key: 'first-quiz', title: 'First quiz', description: 'Finished and submitted your first quiz.', earnedOn: (f) => f.firstOf.quiz ?? null },
+  { key: 'first-practice', title: 'First practice session', description: 'Finished a practice session with at least one answer submitted.', earnedOn: (f) => f.firstOf.practice ?? null },
   { key: 'first-milestone', title: 'First project milestone', description: 'Finished every task in a project milestone.', earnedOn: (f) => f.firstOf.milestone ?? null },
   { key: 'first-course', title: 'First course completed', description: 'Completed every lesson in a course.', earnedOn: (f) => f.firstOf.course ?? null },
   { key: 'first-submission', title: 'First project submitted', description: 'Submitted your work on a project.', earnedOn: (f) => f.firstOf.submission ?? null },

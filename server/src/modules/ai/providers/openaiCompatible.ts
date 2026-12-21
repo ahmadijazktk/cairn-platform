@@ -22,7 +22,7 @@ export function openAICompatibleProvider(config: AIConfig): AIProvider {
         model: config.model,
         messages: [{ role: 'system', content: request.system }, ...request.messages],
         [tokenParam]: request.maxOutputTokens,
-        ...(request.json && supportsJsonMode ? { response_format: { type: 'json_object' } } : {}),
+        ...((request.json || request.schema) && supportsJsonMode ? { response_format: { type: 'json_object' } } : {}),
       }
       const json = (await postJson(`${config.baseUrl}/chat/completions`, { authorization: `Bearer ${config.apiKey}` }, body, request.signal)) as ChatCompletion
       const choice = json.choices?.[0]

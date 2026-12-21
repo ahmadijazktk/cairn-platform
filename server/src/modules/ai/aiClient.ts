@@ -23,10 +23,20 @@ export function startOfUtcDay(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
 }
 
-const dailyLimit = (feature: AIFeature) => (feature === 'assistant' ? aiLimits().dailyMessages : aiLimits().dailyAssessments)
+function dailyLimit(feature: AIFeature) {
+  const l = aiLimits()
+  return { assistant: l.dailyMessages, 'career-discovery': l.dailyAssessments, 'practice-generation': l.dailyPracticeSets, 'practice-review': l.dailyPracticeReviews }[feature]
+}
+
+const limitMessages: Record<AIFeature, (limit: number) => string> = {
+  assistant: (n) => `You’ve used today’s ${n} assistant messages. The allowance resets at midnight UTC.`,
+  'career-discovery': (n) => `You’ve used today’s ${n} AI career analyses. The allowance resets at midnight UTC.`,
+  'practice-generation': (n) => `You’ve generated today’s ${n} practice sets. The allowance resets at midnight UTC; your saved sets are still here to practise.`,
+  'practice-review': (n) => `You’ve used today’s ${n} AI answer reviews. Multiple-choice and other auto-marked questions still work; the allowance resets at midnight UTC.`,
+}
 
 export async function usedToday(userId: Types.ObjectId, feature: AIFeature) {
-  return AIUsageModel.countDocuments({ user: userId, feature, createdAt: { $gte: startOfUtcDay() } })
+  return AIUsageModel.countDocuments({ user: userId, feature, step: { $ne: 'check' }, createdAt: { $gte: startOfUtcDay() } })
 }
 
 /** How much of today's allowance the user has left for a feature. */
@@ -38,14 +48,7 @@ export async function allowance(userId: Types.ObjectId, feature: AIFeature) {
 
 export async function assertAllowance(userId: Types.ObjectId, feature: AIFeature) {
   const { remaining, limit } = await allowance(userId, feature)
-  if (remaining <= 0)
-    throw new AppError(
-      429,
-      'AI_DAILY_LIMIT',
-      feature === 'assistant'
-        ? `You’ve used today’s ${limit} assistant messages. The allowance resets at midnight UTC.`
-        : `You’ve used today’s ${limit} AI career analyses. The allowance resets at midnight UTC.`,
-    )
+  if (remaining <= 0) throw new AppError(429, 'AI_DAILY_LIMIT', limitMessages[feature](limit))
 }
 
 const userMessages: Record<ProviderError['kind'], { status: number; message: string }> = {
@@ -64,7 +67,17 @@ export interface RunOptions {
   system: string
   messages: ChatTurn[]
   json?: boolean
+  schema?: Record<string, unknown>
   maxOutputTokens?: number
+  /**
+   * Lets one feature use more output than the general AI_MAX_OUTPUT_TOKENS
+   * (a whole practice set is longer than a chat reply). Never above this value.
+   */
+  outputCeiling?: number
+  /** A follow-up that checks another call's output: recorded, but not counted against the daily allowance. */
+  step?: 'main' | 'check'
+  /** A longer timeout for a known-long request; never shorter than the configured one. */
+  timeoutMs?: number
 }
 
 /** Calls the configured provider once. Throws AppError with a safe message on any failure. */
@@ -73,7 +86,7 @@ export async function runAI(options: RunOptions): Promise<GenerateResult & { pro
   if (!config) throw aiNotConfigured()
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), config.timeoutMs)
+  const timer = setTimeout(() => controller.abort(), Math.max(config.timeoutMs, options.timeoutMs ?? 0))
   const started = Date.now()
   const record = (status: 'success' | 'error', extra: Partial<{ errorCode: string; usage: GenerateResult['usage'] }>) => {
     const u = extra.usage
@@ -84,6 +97,7 @@ export async function runAI(options: RunOptions): Promise<GenerateResult & { pro
     return AIUsageModel.create({
       user: options.userId,
       feature: options.feature,
+      step: options.step ?? 'main',
       provider: config.provider,
       model: config.model,
       status,
@@ -100,8 +114,9 @@ export async function runAI(options: RunOptions): Promise<GenerateResult & { pro
     const result = await providerFor(config).generate({
       system: options.system,
       messages: options.messages,
-      maxOutputTokens: Math.min(options.maxOutputTokens ?? config.maxOutputTokens, config.maxOutputTokens),
+      maxOutputTokens: Math.min(options.maxOutputTokens ?? config.maxOutputTokens, options.outputCeiling ?? config.maxOutputTokens),
       json: options.json,
+      schema: options.schema,
       signal: controller.signal,
     })
     if (!result.text.trim()) {

@@ -23,6 +23,7 @@ export const activityLabels: Record<string, string> = {
   quiz: 'Quiz',
   task: 'Project task',
   session: 'Study session',
+  practice: 'Practice session',
   milestone: 'Project milestone',
   course: 'Course completed',
   project: 'Project completed',

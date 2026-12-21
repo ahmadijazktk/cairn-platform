@@ -1,6 +1,6 @@
 /** Shapes returned by the API (server/src/modules/learning/tracking.service.ts). */
 
-export type ActivityKind = 'topic' | 'lesson' | 'quiz' | 'task' | 'session' | 'milestone' | 'course' | 'project' | 'submission'
+export type ActivityKind = 'topic' | 'lesson' | 'quiz' | 'task' | 'session' | 'practice' | 'milestone' | 'course' | 'project' | 'submission'
 
 export interface WeeklyTargets {
   topics: number | null
