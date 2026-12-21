@@ -17,6 +17,7 @@ import {
   UserFollowModel,
 } from './community.models.js'
 import { type AuthorView, authorsFor, careerRef, careerTitles, type SharedProject, shareableProjects } from './members.js'
+import { type Attachment, attachmentView, imagesOn, MAX_POST_IMAGES, releaseImages, resolveAttachments, syncAttachments } from './images.js'
 import { fingerprint } from './text.js'
 
 export const postNotFound = () => new AppError(404, 'POST_NOT_FOUND', 'This post could not be found. It may have been deleted.')
@@ -78,6 +79,7 @@ function serializePost(p: PostRecord, viewer: UserDocument, s: ViewerState, full
     type: p.type as PostType,
     title: p.title,
     ...(full ? { body: p.body } : { excerpt: excerptOf(p.body), hasCode: p.body.includes('```') }),
+    images: ((p.images ?? []) as Attachment[]).map(attachmentView),
     career: careerRef(s.titles, p.career),
     tags: p.tags,
     repoUrl: p.repoUrl ?? null,
@@ -215,6 +217,7 @@ export interface PostInput {
   repoUrl: string | null
   liveUrl: string | null
   projectId: string | null
+  images: string[]
 }
 
 /** A shared project must be one of the author's own public portfolio entries. */
@@ -241,7 +244,9 @@ export async function createPost(viewer: UserDocument, input: PostInput) {
   const print = fingerprint(input.title, input.body)
   if (recent.some((r) => fingerprint(r.title, r.body) === print)) throw new AppError(409, 'DUPLICATE_POST', 'You already published this post today.')
   const portfolioEntry = await checkProject(viewer, input.projectId)
+  const images = await resolveAttachments(viewer._id, input.images, MAX_POST_IMAGES, null)
   const post = await CommunityPostModel.create({
+    images,
     author: viewer._id,
     type: input.type,
     title: input.title,
@@ -252,6 +257,7 @@ export async function createPost(viewer: UserDocument, input: PostInput) {
     liveUrl: input.liveUrl,
     portfolioEntry,
   } as Record<string, unknown>)
+  await syncAttachments({ kind: 'post', id: post._id }, images)
   return getPost(viewer, String(post._id))
 }
 
@@ -259,6 +265,7 @@ export async function updatePost(viewer: UserDocument, id: string, input: PostIn
   const post = await ownPost(viewer, id)
   checkShape(input)
   const portfolioEntry = input.projectId && post.portfolioEntry && String(post.portfolioEntry) === input.projectId ? post.portfolioEntry : await checkProject(viewer, input.projectId)
+  const images = await resolveAttachments(viewer._id, input.images, MAX_POST_IMAGES, { kind: 'post', id: post._id })
   await CommunityPostModel.updateOne(
     { _id: post._id, author: viewer._id },
     {
@@ -271,11 +278,13 @@ export async function updatePost(viewer: UserDocument, id: string, input: PostIn
         repoUrl: input.repoUrl,
         liveUrl: input.liveUrl,
         portfolioEntry,
+        images,
         editedAt: new Date(),
         ...(input.type !== 'question' ? { acceptedComment: null } : {}),
       },
     },
   )
+  await syncAttachments({ kind: 'post', id: post._id }, images, (post.images ?? []) as Attachment[])
   return getPost(viewer, id)
 }
 
@@ -291,6 +300,8 @@ export async function deletePost(viewer: UserDocument, id: string) {
     CommunityCommentModel.deleteMany({ post: post._id }),
   ])
   await CommunityPostModel.deleteOne({ _id: post._id, author: viewer._id })
+  // The post's images and those on its replies are deleted from storage.
+  await releaseImages({ $or: [imagesOn('post', [post._id]), imagesOn('comment', commentIds)] })
 }
 
 /** The asker marks (or clears) the reply that answered their question. */

@@ -18,6 +18,7 @@ import { ProjectBlock } from './PostItem'
 import { AuthorLine, BookmarkButton, ReactionBar, TagList, TypeLabel } from './PostParts'
 import { ReportDialog } from './ReportDialog'
 import { ReplyBox, Thread } from './Thread'
+import { ImageGallery } from './attachments/ImageGallery'
 
 export function PostPage() {
   const { id = '' } = useParams()
@@ -87,6 +88,7 @@ export function PostPage() {
             </div>
           )}
           <Markdown text={p.body} className="mt-6 break-words" />
+          <ImageGallery images={p.images ?? []} label={`Image attached to ${p.author.name}’s post`} className="mt-6" />
           <TagList tags={p.tags} className="mt-6" />
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
@@ -168,8 +170,8 @@ export function PostPage() {
                   <ReplyBox
                     label={p.type === 'question' ? 'Write an answer' : 'Write a reply'}
                     submitLabel={p.type === 'question' ? 'Post answer' : 'Post reply'}
-                    onSubmit={async (body) => {
-                      const next = await communityApi.comment(p.id, body, null)
+                    onSubmit={async (input) => {
+                      const next = await communityApi.comment(p.id, input, null)
                       comments.replace(next)
                       post.retry()
                     }}

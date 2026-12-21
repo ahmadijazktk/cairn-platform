@@ -1,8 +1,12 @@
-import { api } from '@/lib/api'
-import type { Comment, FeedPage, MemberProfile, MemberSummary, Post, PostInput, ReactionKind, Reactions, ReportItem, ReportReason, SharedProject, Space } from './types'
+import { api, upload } from '@/lib/api'
+import type { Attachment, Comment, ImageStatus, FeedPage, MemberProfile, MemberSummary, Post, PostInput, ReactionKind, Reactions, ReportItem, ReportReason, SharedProject, Space } from './types'
 
 const enc = encodeURIComponent
 type CommentsResponse = { comments: Comment[]; total: number }
+export interface ReplyInput {
+  body: string
+  images: string[]
+}
 type ReactionResponse = { reactions: Reactions; myReactions: ReactionKind[] }
 
 export interface FeedParams {
@@ -35,9 +39,16 @@ export const communityApi = {
   react: (target: 'post' | 'comment', id: string, kind: ReactionKind, on: boolean) =>
     api<ReactionResponse>(`/community/${target}s/${enc(id)}/reactions/${kind}`, { method: on ? 'PUT' : 'DELETE' }),
   comments: (postId: string, signal?: AbortSignal) => api<CommentsResponse>(`/community/posts/${enc(postId)}/comments`, { signal }),
-  comment: (postId: string, body: string, parentId: string | null) =>
-    api<CommentsResponse>(`/community/posts/${enc(postId)}/comments`, { method: 'POST', body: { body, parentId } }),
-  editComment: (id: string, body: string) => api<CommentsResponse>(`/community/comments/${enc(id)}`, { method: 'PATCH', body: { body } }),
+  comment: (postId: string, input: ReplyInput, parentId: string | null) =>
+    api<CommentsResponse>(`/community/posts/${enc(postId)}/comments`, { method: 'POST', body: { ...input, parentId } }),
+  editComment: (id: string, input: ReplyInput) => api<CommentsResponse>(`/community/comments/${enc(id)}`, { method: 'PATCH', body: input }),
+  imageStatus: (signal?: AbortSignal) => api<ImageStatus>('/community/images/status', { signal }),
+  uploadImage: (file: File, onProgress: (fraction: number) => void, signal?: AbortSignal) => {
+    const form = new FormData()
+    form.set('image', file, file.name)
+    return upload<{ image: Attachment }>('/community/images', form, onProgress, signal)
+  },
+  discardImage: (id: string) => api<void>(`/community/images/${enc(id)}`, { method: 'DELETE' }),
   deleteComment: (id: string) => api<CommentsResponse>(`/community/comments/${enc(id)}`, { method: 'DELETE' }),
   member: (id: string, signal?: AbortSignal) => api<MemberProfile>(`/community/members/${enc(id)}`, { signal }),
   followList: (id: string, list: 'followers' | 'following', page = 1, signal?: AbortSignal) =>

@@ -2,6 +2,7 @@ import { Check, ExternalLink, GitBranch, MessageSquare } from 'lucide-react'
 import { Link } from 'react-router'
 import { routes } from '@/config/site'
 import { cn } from '@/lib/cn'
+import { ImageGallery } from './attachments/ImageGallery'
 import { plural } from './meta'
 import { AuthorLine, BookmarkButton, TagList, TypeLabel } from './PostParts'
 import type { PostSummary, SharedProject } from './types'
@@ -139,6 +140,7 @@ export function PostItem({ post }: { post: PostSummary }) {
           <TagList tags={post.tags} className="relative mt-3" />
         </>
       )}
+      {post.images?.length > 0 && <ImageGallery images={post.images} size="feed" label={`Image attached to “${post.title}”`} className="relative mt-3" />}
       <div className="relative">
         <Footer post={post} />
       </div>

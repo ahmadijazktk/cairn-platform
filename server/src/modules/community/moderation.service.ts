@@ -6,6 +6,7 @@ import { autoHoldThreshold } from '../platform/platform.service.js'
 import { type UserDocument, UserModel } from '../users/user.model.js'
 import { CommunityCommentModel, CommunityPostModel, CommunityReportModel, type ReportRecord, reportReasons } from './community.models.js'
 import { authorsFor } from './members.js'
+import { type Attachment, attachmentView } from './images.js'
 import { excerptOf } from './posts.service.js'
 
 
@@ -68,8 +69,8 @@ export async function reportQueue(status: 'open' | 'actioned' | 'dismissed', tar
   const postIds = reports.filter((r) => r.targetType === 'post').map((r) => r.target)
   const commentIds = reports.filter((r) => r.targetType === 'comment').map((r) => r.target)
   const [posts, comments] = await Promise.all([
-    CommunityPostModel.find({ _id: { $in: postIds } }, { title: 1, body: 1, status: 1, author: 1 }).lean(),
-    CommunityCommentModel.find({ _id: { $in: commentIds } }, { body: 1, status: 1, author: 1, post: 1 }).lean(),
+    CommunityPostModel.find({ _id: { $in: postIds } }, { title: 1, body: 1, status: 1, author: 1, images: 1 }).lean(),
+    CommunityCommentModel.find({ _id: { $in: commentIds } }, { body: 1, status: 1, author: 1, post: 1, images: 1 }).lean(),
   ])
   const author = await authorsFor([...reports.map((r) => r.reporter), ...reports.map((r) => r.targetAuthor), ...reports.flatMap((r) => (r.resolvedBy ? [r.resolvedBy] : []))])
   // How often each author has been reported before, so moderators can see repeat problems.
@@ -99,6 +100,8 @@ export async function reportQueue(status: 'open' | 'actioned' | 'dismissed', tar
       postId: first.targetType === 'post' ? id : content && 'post' in content ? String(content.post) : null,
       title: content && 'title' in content ? content.title : null,
       excerpt: content ? excerptOf(content.body, 400) : null,
+      // Moderators review attached images too, whatever the content's status.
+      images: ((content?.images ?? []) as Attachment[]).map(attachmentView),
       contentStatus: content?.status ?? 'deleted',
       author: { ...accountOf(first.targetAuthor), history: historyOf.get(String(first.targetAuthor)) ?? { reports: 0, actioned: 0 } },
       reports: group.map((r) => ({ id: String(r._id), reason: r.reason, details: r.details, reporter: author(r.reporter).name, createdAt: r.createdAt.toISOString() })),

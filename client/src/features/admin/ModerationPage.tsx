@@ -18,6 +18,7 @@ import { useQuery } from '@/lib/useQuery'
 import { can } from './access'
 import { AdminPage, Pill } from './AdminParts'
 import { UserDialog } from './UsersPage'
+import { ImageGallery } from '@/features/community/attachments/ImageGallery'
 
 type Action = 'hide' | 'remove' | 'restore' | 'dismiss'
 type Status = 'open' | 'actioned' | 'dismissed'
@@ -68,6 +69,7 @@ function QueueItem({ item, onDone, onOpenAuthor }: { item: ReportItem; onDone: (
       )}
       {item.title && <h2 className="mt-2 font-semibold text-ink">{item.title}</h2>}
       {item.excerpt && <p className="mt-1 text-[0.9375rem] leading-relaxed break-words text-ink-muted">{item.excerpt}</p>}
+      <ImageGallery images={item.images ?? []} size="reply" label="Image attached to the reported content" className="mt-3" />
       {item.postId && !gone && (
         <Link to={routes.communityPost(item.postId)} className="mt-1 inline-block text-sm font-medium text-ink underline underline-offset-2">
           Open in context

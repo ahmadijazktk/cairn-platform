@@ -6,33 +6,38 @@ import { Dialog } from '@/components/ui/Dialog'
 import { FormAlert } from '@/components/ui/Form'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { communityApi } from './communityApi'
+import { AttachButton, DropHint, ImageTray } from './attachments/ImageAttach'
+import { ImageGallery } from './attachments/ImageGallery'
+import { useAttachments } from './attachments/useAttachments'
+import { communityApi, type ReplyInput } from './communityApi'
 import { AuthorLine, ReactionBar } from './PostParts'
-import type { Comment, Post } from './types'
+import type { Attachment, Comment, Post } from './types'
 
 type CommentsResult = { comments: Comment[]; total: number }
 
-/** A small Markdown text box for replies. */
-export function ReplyBox({ label, initial = '', submitLabel, onSubmit, onCancel, autoFocus }: { label: string; initial?: string; submitLabel: string; onSubmit: (body: string) => Promise<void>; onCancel?: () => void; autoFocus?: boolean }) {
+/** A small Markdown text box for replies, with optional images. */
+export function ReplyBox({ label, initial = '', initialImages, submitLabel, onSubmit, onCancel, autoFocus }: { label: string; initial?: string; initialImages?: Attachment[]; submitLabel: string; onSubmit: (input: ReplyInput) => Promise<void>; onCancel?: () => void; autoFocus?: boolean }) {
   const [body, setBody] = useState(initial)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const files = useAttachments({ initial: initialImages, max: (s) => s.maxPerComment })
   const id = `reply-${label.replace(/\W+/g, '-').toLowerCase()}`
+  const hasImages = files.items.length > 0
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault()
-        if (pending || body.trim().length < 2) {
-          if (body.trim().length < 2) setError('Write a little more first.')
-          return
-        }
+        if (pending) return
+        if (files.blocker) return setError(files.blocker)
+        if (body.trim().length < 2 && !hasImages) return setError(body.trim() ? 'Write a little more first.' : 'Write a reply or add an image.')
         setPending(true)
         setError(null)
         try {
-          await onSubmit(body.trim())
+          await onSubmit({ body: body.trim(), images: files.ids })
           setBody('')
+          files.reset()
         } catch (err) {
-          setError(err instanceof ApiError ? (err.fieldErrors.body ?? err.message) : 'Your reply didn’t send. Please try again.')
+          setError(err instanceof ApiError ? (err.fieldErrors.body ?? err.fieldErrors.images ?? err.message) : 'Your reply didn’t send. Please try again.')
         } finally {
           setPending(false)
         }
@@ -41,26 +46,41 @@ export function ReplyBox({ label, initial = '', submitLabel, onSubmit, onCancel,
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <textarea
-        id={id}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        maxLength={5000}
-        rows={3}
-        autoFocus={autoFocus}
-        placeholder={label}
-        className="block min-h-20 w-full resize-y rounded-lg bg-surface px-3.5 py-2.5 text-[0.9375rem] leading-relaxed text-ink ring-1 ring-line-strong outline-none placeholder:text-ink-muted focus:ring-2 focus:ring-lavender-ink"
-      />
+      <div className="relative" {...files.dropProps}>
+        <textarea
+          id={id}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onPaste={files.onPaste}
+          maxLength={5000}
+          rows={3}
+          autoFocus={autoFocus}
+          placeholder={label}
+          className="block min-h-20 w-full resize-y rounded-lg bg-surface px-3.5 py-2.5 text-[0.9375rem] leading-relaxed text-ink ring-1 ring-line-strong outline-none placeholder:text-ink-muted focus:ring-2 focus:ring-lavender-ink"
+        />
+        <DropHint files={files} />
+      </div>
+      <ImageTray files={files} compact className="mt-2" />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-ink-muted">Markdown works: `code`, ```code blocks```, **bold**, lists and links.</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <AttachButton files={files} compact />
+          <p className="text-xs text-ink-muted">Markdown works: `code`, ```code blocks```, **bold**, lists and links.</p>
+        </div>
         <div className="flex gap-2">
           {onCancel && (
-            <Button variant="ghost" size="sm" onClick={onCancel}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                files.cancel()
+                onCancel()
+              }}
+            >
               Cancel
             </Button>
           )}
-          <Button type="submit" size="sm" aria-disabled={pending || undefined}>
-            {pending ? 'Sending…' : submitLabel}
+          <Button type="submit" size="sm" aria-disabled={pending || files.uploading || undefined}>
+            {pending ? 'Sending…' : files.uploading ? 'Uploading…' : submitLabel}
           </Button>
         </div>
       </div>
@@ -112,11 +132,12 @@ function CommentItem({ comment, post, canReply, onChange, onAccept, onReport }: 
           <ReplyBox
             label="Edit your reply"
             initial={comment.body}
+            initialImages={comment.images}
             submitLabel="Save"
             autoFocus
             onCancel={() => setMode('view')}
-            onSubmit={async (body) => {
-              onChange(await communityApi.editComment(comment.id, body))
+            onSubmit={async (input) => {
+              onChange(await communityApi.editComment(comment.id, input))
               setMode('view')
             }}
           />
@@ -124,7 +145,8 @@ function CommentItem({ comment, post, canReply, onChange, onAccept, onReport }: 
       ) : (
         <div className="mt-2 pl-[2.625rem]">
           {comment.replyTo && <p className="mb-1 text-xs text-ink-muted">Replying to {comment.replyTo.name}</p>}
-          <Markdown text={comment.body} className="break-words [&_p]:my-2" />
+          {comment.body && <Markdown text={comment.body} className="break-words [&_p]:my-2" />}
+          <ImageGallery images={comment.images ?? []} size="reply" label={`Image attached to ${comment.author.name}’s reply`} className={comment.body ? 'mt-2' : 'mt-1'} />
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
             <ReactionBar target="comment" id={comment.id} reactions={comment.reactions} mine={comment.myReactions} own={comment.isMine} compact />
             <div className="flex flex-wrap items-center gap-1 text-[0.8125rem] text-ink-muted">
@@ -170,8 +192,8 @@ function CommentItem({ comment, post, canReply, onChange, onAccept, onReport }: 
                 submitLabel="Reply"
                 autoFocus
                 onCancel={() => setMode('view')}
-                onSubmit={async (body) => {
-                  onChange(await communityApi.comment(post.id, body, comment.id))
+                onSubmit={async (input) => {
+                  onChange(await communityApi.comment(post.id, input, comment.id))
                   setMode('view')
                 }}
               />

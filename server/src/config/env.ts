@@ -6,10 +6,10 @@ import { z } from 'zod'
 if (existsSync('.env')) process.loadEnvFile('.env')
 
 // Automated tests must never reach a real AI provider or spend its quota:
-// drop any AI credentials picked up from .env. Tests that need a provider
+// drop any AI or image-storage credentials picked up from .env. Tests that need a provider
 // point these at a local stand-in themselves.
 if (process.env.NODE_ENV === 'test') {
-  for (const key of Object.keys(process.env)) if (/^(AI_|GEMINI_|GOOGLE_API_KEY$)/.test(key)) delete process.env[key]
+  for (const key of Object.keys(process.env)) if (/^(AI_|GEMINI_|GOOGLE_API_KEY$|CLOUDINARY_)/.test(key)) delete process.env[key]
 }
 
 const booleanString = z

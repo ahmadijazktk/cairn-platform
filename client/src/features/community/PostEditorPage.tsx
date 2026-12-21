@@ -13,6 +13,9 @@ import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { useQuery } from '@/lib/useQuery'
+import { AttachButton, DropHint, ImageTray } from './attachments/ImageAttach'
+import { ImageGallery } from './attachments/ImageGallery'
+import { useAttachments } from './attachments/useAttachments'
 import { communityApi } from './communityApi'
 import { postTypeMeta, postTypes } from './meta'
 import type { Post, PostInput, PostType } from './types'
@@ -30,6 +33,7 @@ function initialFrom(post: Post | null, params: URLSearchParams, careerPath: str
       repoUrl: post.repoUrl,
       liveUrl: post.liveUrl,
       projectId: post.project?.id ?? null,
+      images: post.images.map((i) => i.id),
     }
   const type = params.get('type')
   return {
@@ -41,6 +45,7 @@ function initialFrom(post: Post | null, params: URLSearchParams, careerPath: str
     repoUrl: null,
     liveUrl: null,
     projectId: params.get('project'),
+    images: [],
   }
 }
 
@@ -87,6 +92,7 @@ function Editor({ post }: { post: Post | null }) {
   const projects = useQuery('community-my-projects', (signal) => communityApi.myProjects(signal))
   const showsProject = form.type === 'showcase' || form.type === 'update'
   const showsLinks = form.type === 'showcase'
+  const files = useAttachments({ initial: post?.images, max: (s) => s.maxPerPost })
 
   const set = <K extends keyof PostInput>(key: K, value: PostInput[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -100,6 +106,10 @@ function Editor({ post }: { post: Post | null }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (pending) return
+    if (files.blocker) {
+      setError(files.blocker)
+      return
+    }
     setPending(true)
     setError(null)
     setFieldErrors({})
@@ -109,6 +119,7 @@ function Editor({ post }: { post: Post | null }) {
       projectId: showsProject ? form.projectId : null,
       repoUrl: showsLinks ? form.repoUrl || null : null,
       liveUrl: showsLinks ? form.liveUrl || null : null,
+      images: files.ids,
     }
     try {
       const { post: saved } = post ? await communityApi.update(post.id, input) : await communityApi.create(input)
@@ -116,7 +127,8 @@ function Editor({ post }: { post: Post | null }) {
     } catch (err) {
       if (err instanceof ApiError) {
         setFieldErrors(err.fieldErrors)
-        setError(err.message)
+        if (err.fieldErrors.images) setError(err.fieldErrors.images)
+        else setError(err.message)
       } else setError('Your post didn’t save. Check your connection and try again.')
       setPending(false)
     }
@@ -164,6 +176,7 @@ function Editor({ post }: { post: Post | null }) {
                     </button>
                   ))}
                 </div>
+                <div className="relative" {...files.dropProps}>
                 {tab === 'write' ? (
                   <textarea
                     {...ids}
@@ -171,14 +184,24 @@ function Editor({ post }: { post: Post | null }) {
                     value={form.body}
                     maxLength={BODY_MAX}
                     onChange={(e) => set('body', e.target.value)}
+                    onPaste={files.onPaste}
                     rows={12}
                     className={cn(controlClass, 'min-h-64 resize-y px-4 py-3 font-[inherit] leading-relaxed')}
                     placeholder={form.type === 'question' ? 'What are you trying to do? What did you try? Paste the code and the exact error in ``` code blocks.' : 'Write in plain text or Markdown.'}
                   />
                 ) : (
-                  <div className="min-h-64 rounded-xl bg-surface px-4 py-3 ring-1 ring-line">{form.body.trim() ? <Markdown text={form.body} /> : <p className="text-sm text-ink-muted">Nothing to preview yet.</p>}</div>
+                  <div className="min-h-64 rounded-xl bg-surface px-4 py-3 ring-1 ring-line">
+                    {form.body.trim() ? <Markdown text={form.body} /> : <p className="text-sm text-ink-muted">Nothing to preview yet.</p>}
+                    <ImageGallery images={files.ready} label="Image attached to the post" className="mt-4" />
+                  </div>
                 )}
-                <p className="mt-1.5 text-xs text-ink-muted">Markdown: **bold**, *italic*, `code`, ```code blocks```, lists, tables and https links.</p>
+                <DropHint files={files} />
+                </div>
+                <ImageTray files={files} className="mt-3" />
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <p className="text-xs text-ink-muted">Markdown: **bold**, *italic*, `code`, ```code blocks```, lists, tables and https links.{files.available && ' Paste or drop screenshots to attach them.'}</p>
+                  <AttachButton files={files} />
+                </div>
               </div>
             )}
           </Field>
@@ -233,11 +256,17 @@ function Editor({ post }: { post: Post | null }) {
 
           {error && <FormAlert tone="error">{error}</FormAlert>}
           <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={() => navigate(post ? routes.communityPost(post.id) : routes.communityHub)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                files.cancel()
+                navigate(post ? routes.communityPost(post.id) : routes.communityHub)
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit" aria-disabled={pending || undefined}>
-              {pending ? 'Saving…' : post ? 'Save changes' : 'Publish'}
+            <Button type="submit" aria-disabled={pending || files.uploading || undefined}>
+              {pending ? 'Saving…' : files.uploading ? 'Uploading images…' : post ? 'Save changes' : 'Publish'}
             </Button>
           </div>
         </form>

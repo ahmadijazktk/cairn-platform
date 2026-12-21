@@ -15,6 +15,7 @@
  * removed; audit log entries keep the bare account id, which no longer
  * resolves to a name or email.
  */
+import { releaseImages } from '../community/images.js'
 import { PracticeSessionModel, PracticeSetModel, PracticeTopicStatModel } from '../practice/practice.models.js'
 import bcrypt from 'bcrypt'
 import type { Types } from 'mongoose'
@@ -71,13 +72,15 @@ async function removeCommunityFootprint(userId: Types.ObjectId) {
 
   // Replies on other people's posts become empty placeholders; their counts are recomputed.
   const replies = await CommunityCommentModel.find({ author: userId }, { _id: 1, post: 1 }).lean()
-  await CommunityCommentModel.updateMany({ author: userId }, { $set: { deleted: true, body: '' } })
+  await CommunityCommentModel.updateMany({ author: userId }, { $set: { deleted: true, body: '', images: [] } })
   await CommunityReportModel.deleteMany({ target: { $in: replies.map((r) => r._id) } })
   for (const postId of new Set(replies.map((r) => String(r.post)))) {
     const count = await CommunityCommentModel.countDocuments({ post: postId, deleted: false, status: 'visible' })
     await CommunityPostModel.updateOne({ _id: postId }, { $set: { commentCount: count } })
   }
   await UserFollowModel.deleteMany({ $or: [{ follower: userId }, { following: userId }] })
+  // Every image the member uploaded, attached or not, is deleted from storage.
+  await releaseImages({ user: userId })
 }
 
 export async function deleteOwnAccount(userId: Types.ObjectId, password: string) {

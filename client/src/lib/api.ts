@@ -52,24 +52,60 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Req
   if (response.status === 204) return undefined as T
 
   const payload: unknown = await response.json().catch(() => null)
+  return settle<T>(response.status, payload)
+}
 
-  if (!response.ok) {
-    const error = (payload as { error?: { code?: string; message?: string; fieldErrors?: FieldErrors } } | null)
-      ?.error
-    const apiError = new ApiError(
-      response.status,
-      error?.code ?? 'UNKNOWN_ERROR',
-      error?.message ??
-        (response.status >= 500
+/** Turns a parsed response into the result, or the ApiError the server described. */
+function settle<T>(status: number, payload: unknown): T {
+  if (status >= 200 && status < 300) return payload as T
+  const error = (payload as { error?: { code?: string; message?: string; fieldErrors?: FieldErrors } } | null)?.error
+  const apiError = new ApiError(
+    status,
+    error?.code ?? (status === 413 ? 'FILE_TOO_LARGE' : 'UNKNOWN_ERROR'),
+    error?.message ??
+      (status === 413
+        ? 'That file is too large to upload.'
+        : status >= 500
           ? 'The CAIRN server isn’t responding properly. Please try again in a moment.'
           : 'Something went wrong. Please try again.'),
-      error?.fieldErrors,
-    )
-    if (apiError.code === 'UNAUTHENTICATED') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
-    throw apiError
-  }
+    error?.fieldErrors,
+  )
+  if (apiError.code === 'UNAUTHENTICATED') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  throw apiError
+}
 
-  return payload as T
+/**
+ * Sends a form with a file and reports how much has been sent (0 to 1).
+ * fetch() can't report upload progress, so this one uses XMLHttpRequest;
+ * cookies and errors behave exactly as with api().
+ */
+export function upload<T>(path: string, form: FormData, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${API_ORIGIN}/api${path}`)
+    xhr.withCredentials = true
+    xhr.responseType = 'text'
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.min(1, e.loaded / e.total))
+    }
+    xhr.onload = () => {
+      let payload: unknown = null
+      try {
+        payload = xhr.responseText ? JSON.parse(xhr.responseText) : null
+      } catch {
+        payload = null
+      }
+      try {
+        resolve(settle<T>(xhr.status, payload))
+      } catch (error) {
+        reject(error)
+      }
+    }
+    xhr.onerror = () => reject(new ApiError(0, 'NETWORK_ERROR', 'We couldn’t reach CAIRN. Check your connection and try again.'))
+    xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+    xhr.send(form)
+  })
 }
 
 /** Turns a server path such as /uploads/avatars/x.png into a URL the browser can load. */

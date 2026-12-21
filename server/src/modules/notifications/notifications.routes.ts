@@ -1,3 +1,4 @@
+import { sweepImages } from '../community/images.js'
 import { timingSafeEqual } from 'node:crypto'
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
@@ -137,3 +138,11 @@ const runSweep = async (req: Request, res: Response) => {
 }
 jobsRouter.get('/reminders', runSweep)
 jobsRouter.post('/reminders', runSweep)
+
+/** Deletes released community images and uploads abandoned for over a day. */
+const runImageSweep = async (req: Request, res: Response) => {
+  if (!authorizedCron(req)) throw new AppError(404, 'NOT_FOUND', 'Not found.')
+  res.json({ processed: await sweepImages({}, 200) })
+}
+jobsRouter.get('/community-images', runImageSweep)
+jobsRouter.post('/community-images', runImageSweep)

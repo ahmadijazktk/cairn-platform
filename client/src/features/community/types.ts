@@ -28,8 +28,29 @@ export interface SharedProject {
   project: { slug: string; title: string } | null
 }
 
+/** An image attached to a post or reply. URLs are resized copies served by the image host. */
+export interface Attachment {
+  id: string
+  url: string
+  thumbUrl: string
+  width: number
+  height: number
+  mimeType: string
+  size: number
+  name: string
+}
+
+export interface ImageStatus {
+  available: boolean
+  maxBytes: number
+  maxPerPost: number
+  maxPerComment: number
+  types: string[]
+}
+
 interface PostBase {
   id: string
+  images: Attachment[]
   type: PostType
   title: string
   career: CareerRef | null
@@ -75,6 +96,7 @@ export interface Comment {
   author: Author | null
   replyTo: { id: string; name: string } | null
   body: string | null
+  images: Attachment[]
   placeholder: 'deleted' | 'hidden' | 'removed' | null
   status: ContentStatus
   reactions: Reactions
@@ -124,6 +146,7 @@ export interface PostInput {
   repoUrl: string | null
   liveUrl: string | null
   projectId: string | null
+  images: string[]
 }
 
 export type ReportReason = 'spam' | 'harassment' | 'hate' | 'inappropriate' | 'misinformation' | 'off-topic' | 'other'
@@ -134,6 +157,7 @@ export interface ReportItem {
   postId: string | null
   title: string | null
   excerpt: string | null
+  images: Attachment[]
   contentStatus: ContentStatus | 'deleted'
   /** The author's account as moderators see it: real name and state, plus how often they were reported before. */
   author: {

@@ -3,6 +3,7 @@ import { AppError } from '../../lib/errors.js'
 import { publishActivity } from '../events/activity.js'
 import type { UserDocument } from '../users/user.model.js'
 import { type CommentRecord, CommunityCommentModel, CommunityPostModel, CommunityReactionModel, CommunityReportModel, type ReactionKind } from './community.models.js'
+import { type Attachment, attachmentView, imagesOn, MAX_COMMENT_IMAGES, releaseImages, resolveAttachments, syncAttachments } from './images.js'
 import { authorsFor } from './members.js'
 import { postNotFound, readablePost } from './posts.service.js'
 
@@ -40,6 +41,7 @@ export async function listComments(viewer: UserDocument, postId: string) {
       author: withheld ? null : author(c.author),
       replyTo: c.replyTo && !withheld ? { id: String(c.replyTo), name: author(c.replyTo).name } : null,
       body: withheld ? null : c.body,
+      images: withheld ? [] : ((c.images ?? []) as Attachment[]).map(attachmentView),
       placeholder: c.deleted ? 'deleted' : withheld ? (c.status === 'removed' ? 'removed' : 'hidden') : null,
       status: c.status,
       reactions: { helpful: c.reactions?.helpful ?? 0, insightful: c.reactions?.insightful ?? 0, celebrate: c.reactions?.celebrate ?? 0 },
@@ -64,7 +66,7 @@ export async function listComments(viewer: UserDocument, postId: string) {
   return { comments: top.filter((c) => !(c.placeholder && c.replies.length === 0 && c.placeholder === 'deleted')), total: post.commentCount }
 }
 
-export async function addComment(viewer: UserDocument, postId: string, input: { body: string; parentId: string | null }) {
+export async function addComment(viewer: UserDocument, postId: string, input: { body: string; parentId: string | null; images: string[] }) {
   const post = await readablePost(viewer, postId)
   if (post.status !== 'visible') throw new AppError(409, 'POST_UNAVAILABLE', 'Replies are closed while this post is under review.')
   let parent: CommentRecord | null = null
@@ -75,7 +77,9 @@ export async function addComment(viewer: UserDocument, postId: string, input: { 
   }
   // Threads are one level deep: answering a reply joins its top-level comment.
   const root = parent?.parent ?? parent?._id ?? null
-  const comment = await CommunityCommentModel.create({ post: post._id, author: viewer._id, parent: root, replyTo: parent?.author ?? null, body: input.body } as Record<string, unknown>)
+  const images = await resolveAttachments(viewer._id, input.images, MAX_COMMENT_IMAGES, null)
+  const comment = await CommunityCommentModel.create({ post: post._id, author: viewer._id, parent: root, replyTo: parent?.author ?? null, body: input.body, images } as Record<string, unknown>)
+  await syncAttachments({ kind: 'comment', id: comment._id }, images)
   await refreshPost(post._id, true)
 
   if (parent) await publishActivity({ type: 'community.comment.replied', recipient: parent.author, actor: viewer._id, postId: post._id, commentId: comment._id })
@@ -94,9 +98,11 @@ async function ownComment(viewer: UserDocument, id: string) {
   return comment
 }
 
-export async function updateComment(viewer: UserDocument, id: string, body: string) {
+export async function updateComment(viewer: UserDocument, id: string, input: { body: string; images: string[] }) {
   const comment = await ownComment(viewer, id)
-  await CommunityCommentModel.updateOne({ _id: comment._id, author: viewer._id }, { $set: { body, editedAt: new Date() } })
+  const images = await resolveAttachments(viewer._id, input.images, MAX_COMMENT_IMAGES, { kind: 'comment', id: comment._id })
+  await CommunityCommentModel.updateOne({ _id: comment._id, author: viewer._id }, { $set: { body: input.body, images, editedAt: new Date() } })
+  await syncAttachments({ kind: 'comment', id: comment._id }, images, (comment.images ?? []) as Attachment[])
   return listComments(viewer, String(comment.post))
 }
 
@@ -108,7 +114,7 @@ export async function deleteComment(viewer: UserDocument, id: string) {
   const comment = await ownComment(viewer, id)
   const hasReplies = !comment.parent && (await CommunityCommentModel.exists({ parent: comment._id, deleted: false }))
   if (hasReplies) {
-    await CommunityCommentModel.updateOne({ _id: comment._id }, { $set: { deleted: true, body: '' } })
+    await CommunityCommentModel.updateOne({ _id: comment._id }, { $set: { deleted: true, body: '', images: [] } })
   } else {
     await CommunityCommentModel.deleteOne({ _id: comment._id, author: viewer._id })
     // A deleted parent with no remaining replies is no longer needed.
@@ -117,6 +123,7 @@ export async function deleteComment(viewer: UserDocument, id: string) {
       if (!left) await CommunityCommentModel.deleteOne({ _id: comment.parent, deleted: true })
     }
   }
+  await releaseImages(imagesOn('comment', [comment._id]))
   await Promise.all([
     CommunityReactionModel.deleteMany({ targetType: 'comment', target: comment._id }),
     CommunityReportModel.deleteMany({ targetType: 'comment', target: comment._id, status: 'open' }),

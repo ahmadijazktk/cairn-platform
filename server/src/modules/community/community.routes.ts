@@ -1,5 +1,7 @@
 import { type Request, type Response, Router } from 'express'
+import multer from 'multer'
 import { z } from 'zod'
+import { AppError } from '../../lib/errors.js'
 import { careerPathSlugs } from '../../config/catalog.js'
 import { publicUrlSchema, repoUrlSchema } from '../../lib/urls.js'
 import { parse } from '../../lib/validate.js'
@@ -10,9 +12,11 @@ import {
   communityPostLimiter,
   communityReactLimiter,
   communityReportLimiter,
+  imageUploadLimiter,
 } from '../../middleware/rateLimits.js'
 import { addComment, deleteComment, listComments, updateComment } from './comments.service.js'
 import { postTypes, reactionKinds, reportReasons } from './community.models.js'
+import { discardUpload, imageStatus, MAX_COMMENT_IMAGES, MAX_IMAGE_BYTES, MAX_POST_IMAGES, uploadImage } from './images.js'
 import { follow, followList, memberProfile, shareableProjects, unfollow } from './members.js'
 import { moderate, report, reportQueue } from './moderation.service.js'
 import {
@@ -38,6 +42,7 @@ communityRouter.use(requireAuth)
 
 const me = (req: Request) => getAuth(req).user
 const id = (req: Request) => String(req.params.id)
+const imageIds = (max: number) => z.array(z.string().max(40)).max(max, `Attach up to ${max} images.`).default([])
 const nullableUrl = (schema: z.ZodType<string>) =>
   z.union([z.literal('').transform(() => null), z.null(), schema]).optional().transform((v) => v ?? null)
 
@@ -51,6 +56,7 @@ const postSchema = z
     repoUrl: nullableUrl(repoUrlSchema),
     liveUrl: nullableUrl(publicUrlSchema),
     projectId: z.string().max(40).nullable().default(null),
+    images: imageIds(MAX_POST_IMAGES),
   })
   .strict()
 
@@ -65,8 +71,12 @@ const feedSchema = z.object({
   page: z.coerce.number().int().min(1).max(500).default(1),
 })
 
-const commentSchema = z.object({ body: richText(2, 5000, 'Your reply'), parentId: z.string().max(40).nullable().default(null) }).strict()
-const editCommentSchema = z.object({ body: richText(2, 5000, 'Your reply') }).strict()
+/** A reply needs words or at least one image (a screenshot can say it all). */
+const replyBody = { body: richText(0, 5000, 'Your reply').default(''), images: imageIds(MAX_COMMENT_IMAGES) }
+const needsContent = (v: { body: string; images: string[] }) => v.body.length >= 2 || v.images.length > 0
+const replyMessage = { message: 'Write a reply or add an image.', path: ['body'] }
+const commentSchema = z.object({ ...replyBody, parentId: z.string().max(40).nullable().default(null) }).strict().refine(needsContent, replyMessage)
+const editCommentSchema = z.object(replyBody).strict().refine(needsContent, replyMessage)
 const kindParam = z.enum(reactionKinds)
 const reportSchema = z
   .object({
@@ -133,10 +143,24 @@ communityRouter.post('/posts/:id/comments', communityCommentLimiter, async (req:
   res.status(201).json(await addComment(me(req), id(req), parse(commentSchema, req.body)))
 })
 communityRouter.patch('/comments/:id', communityCommentLimiter, async (req: Request, res: Response) => {
-  res.json(await updateComment(me(req), id(req), parse(editCommentSchema, req.body).body))
+  res.json(await updateComment(me(req), id(req), parse(editCommentSchema, req.body)))
 })
 communityRouter.delete('/comments/:id', async (req: Request, res: Response) => {
   res.json(await deleteComment(me(req), id(req)))
+})
+
+/* Images: uploaded first, then attached by id when the post or reply is published */
+const imageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 0 } }).single('image')
+communityRouter.get('/images/status', (_req: Request, res: Response) => {
+  res.json(imageStatus())
+})
+communityRouter.post('/images', imageUploadLimiter, imageUpload, async (req: Request, res: Response) => {
+  if (!req.file) throw new AppError(400, 'VALIDATION_ERROR', 'Choose an image to upload.', { image: 'Choose an image to upload.' })
+  res.status(201).json({ image: await uploadImage(me(req)._id, req.file) })
+})
+communityRouter.delete('/images/:id', imageUploadLimiter, async (req: Request, res: Response) => {
+  await discardUpload(me(req)._id, id(req))
+  res.status(204).end()
 })
 
 /* Members and following */

@@ -14,6 +14,7 @@ The API can also run as an ordinary long-lived Node process (`npm start` in `ser
 | **AI** learning assistant and AI explanations in career discovery | Needs a Google Gemini API key in `GEMINI_API_KEY` (or another provider through `AI_*`). Without it the assistant says it is unavailable, and career discovery uses its rule-based results. Check the setup with `npm run ai:check`. |
 | **AI practice** (generated exercise sets, AI review of written and code answers) | Uses the same AI setup as the assistant. Without it, saved sets, objective marking, hints, review sets and history still work; new sets cannot be generated. Daily allowances: `AI_DAILY_PRACTICE_SETS_PER_USER` (8), `AI_DAILY_PRACTICE_REVIEWS_PER_USER` (60). |
 | **Running learners' code** in Practice | **Not operational by default.** Needs a Judge0 sandbox (`JUDGE0_URL`, optionally `JUDGE0_AUTH_TOKEN` / `JUDGE0_AUTH_HEADER`): self-hosted, or a hosted plan (may be paid). Without it, code answers are reviewed by the AI and labelled "your code was not run"; no test results are ever shown. |
+| **Images in Community** posts and replies | Needs a Cloudinary account (free plan, no card) in `CLOUDINARY_URL`. Without it the image button is hidden and uploads return 503; text posts and replies are unaffected. |
 | Reminders for learners who are offline | Needs either `REMINDER_SWEEP_MINUTES` on a long-running server, or a scheduler calling `GET /api/jobs/reminders` with `CRON_SECRET` on serverless hosting |
 | AI cost estimates | Needs `AI_PRICE_*` and a provider that reports token counts. Estimates only, not an invoice. |
 | Database backups | Not done by CAIRN. Set them up in your database host (section 7). |
@@ -31,7 +32,7 @@ Required in production:
 - `CLIENT_URL`: the site's public URL, e.g. `https://your-app.vercel.app`. Used for CORS, the trusted-origin check and links in emails.
 - `TRUST_PROXY`: `1` behind one proxy (Vercel, Render, Railway, Nginx), so rate limits see the real client IP.
 
-Optional: `GEMINI_API_KEY` and `GEMINI_MODEL` (AI, see below), `SMTP_*` and `EMAIL_FROM`, `AI_*`, `JUDGE0_*` (code sandbox for Practice), `CRON_SECRET`, `REMINDER_SWEEP_MINUTES`, `SESSION_TTL_DAYS`, `COOKIE_*`.
+Optional: `GEMINI_API_KEY` and `GEMINI_MODEL` (AI, see below), `SMTP_*` and `EMAIL_FROM`, `AI_*`, `JUDGE0_*` (code sandbox for Practice), `CLOUDINARY_URL` (Community images, see below), `CRON_SECRET`, `REMINDER_SWEEP_MINUTES`, `SESSION_TTL_DAYS`, `COOKIE_*`.
 
 The client needs no variables when the API is on the same origin (`client/.env.example`). Nothing secret may ever go in a `VITE_*` variable: those are built into public JavaScript.
 
@@ -43,6 +44,17 @@ The client needs no variables when the API is on the same origin (`client/.env.e
 4. Optional: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, fast and free-tier; `gemini-3.8-flash` is free-tier too but much slower).
 
 Free-tier quotas are per Google project. If billing is enabled on that project, usage beyond the free tier is charged by Google.
+
+**Turning on Community images (Cloudinary):**
+
+1. Create a free account at https://cloudinary.com/users/register_free (no card). The free plan gives 25 monthly credits; one credit is about 1 GB of storage, 1 GB of bandwidth or 1,000 transformations.
+2. In the Cloudinary console open Settings → API Keys and copy the **API environment variable** (`cloudinary://<key>:<secret>@<cloud_name>`).
+3. Locally, add `CLOUDINARY_URL=...` to `server/.env` and restart the server. For the live site add it to Vercel (Production, Sensitive) and redeploy.
+4. Check: signed in, `GET /api/community/images/status` returns `"available": true`, and the image button appears beside the post editor.
+
+How it works: the browser sends each image to `POST /api/community/images` (signed-in members, 30 uploads per 15 minutes). The server reads the file's first bytes and accepts only JPEG, PNG, WebP and GIF up to 4 MB and 12,000 px, whatever the file name says, then uploads it to Cloudinary with a random name under `cairn/community/` using a signed request (the secret never leaves the server). Cloudinary stores a re-encoded copy at most 4096 px on its longest side, so stored files carry no EXIF data such as camera details or GPS location. MongoDB keeps only the URL, the Cloudinary id, size, type, original name and upload time. Pages show resized copies (`f_auto,q_auto`, longest side 720 or 1600 px). Limits: 6 images per post, 4 per reply, 20 uploaded but unpublished per member.
+
+Orphaned files: images removed from a post or reply, or on deleted posts, replies and accounts, are deleted from Cloudinary straight away. Uploads never published are deleted after 24 hours, swept whenever someone uploads. On serverless hosting you can also call `GET /api/jobs/community-images` with `CRON_SECRET` (e.g. daily) to sweep without waiting for an upload. If Cloudinary is unreachable during a deletion, the record is kept and the deletion is retried later.
 
 AI keys and SMTP passwords live only in environment variables. The admin dashboard shows whether AI is configured, but never shows or stores keys.
 
@@ -151,6 +163,7 @@ From what the code does today:
 | Notifications | 180 days, then removed automatically |
 | AI usage records (no message text) | Kept; on account deletion the user is removed from them |
 | Assistant conversations, progress, portfolio, community posts | Until the member deletes them or deletes their account |
+| Community images (on Cloudinary) | Until removed from the post or reply, or the post, reply or account is deleted; unpublished uploads 24 hours |
 | Audit log | Kept indefinitely. It holds actor names, roles, record ids and short reasons, never emails. |
 | Suspended accounts | Kept, with nothing deleted, until reactivated or deleted |
 

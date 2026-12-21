@@ -1,3 +1,4 @@
+import { attachmentSchema } from './images.js'
 import { type InferSchemaType, model, Schema, type Types } from 'mongoose'
 import { careerPathSlugs } from '../../config/catalog.js'
 
@@ -32,6 +33,8 @@ const postSchema = new Schema(
     liveUrl: { type: String, default: null, maxlength: 500 },
     /** A project from the author's own portfolio, shown only while it stays public. */
     portfolioEntry: { type: Schema.Types.ObjectId, ref: 'PortfolioProject', default: null },
+    /** Images and screenshots; the files are in image storage (see images.ts). */
+    images: { type: [attachmentSchema], default: [] },
     /** For questions: the reply the author marked as the answer. */
     acceptedComment: { type: Schema.Types.ObjectId, ref: 'CommunityComment', default: null },
     reactions: { type: reactionCountsSchema, default: () => ({}) },
@@ -60,7 +63,9 @@ const commentSchema = new Schema(
     parent: { type: Schema.Types.ObjectId, ref: 'CommunityComment', default: null },
     /** Who a reply answers, for the "replying to" label and notifications. */
     replyTo: { type: Schema.Types.ObjectId, ref: 'User', default: null },
-    body: { type: String, required: true, maxlength: 5000 },
+    /** May be empty when the reply is only images. */
+    body: { type: String, default: '', maxlength: 5000 },
+    images: { type: [attachmentSchema], default: [] },
     reactions: { type: reactionCountsSchema, default: () => ({}) },
     status: { type: String, enum: contentStatuses, default: 'visible' },
     /** Deleted by its author while it still had replies: kept as a placeholder so the thread reads sensibly. */
